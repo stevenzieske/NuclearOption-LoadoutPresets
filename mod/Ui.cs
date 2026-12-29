@@ -161,8 +161,7 @@ internal static class Ui
         canvas.sortingOrder = 30100;
         canvas.additionalShaderChannels = host.GetComponentInParent<Canvas>().additionalShaderChannels;
         shade.gameObject.AddComponent<GraphicRaycaster>();
-        // Solid: at the panels' 98 % the controls behind show through this dark box.
-        var box = Panel(shade.transform, "Box", new Color(0.09f, 0.11f, 0.12f)).transform;
+        var box = Panel(shade.transform, "Box", Solid).transform;
         var rect = (RectTransform)box;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = new Vector2(width, height);
@@ -225,6 +224,9 @@ internal static class Ui
     }
 
     /// <summary>Flat and nearly opaque: the game's panel art lets the menu shine through.</summary>
+    /// <summary>For a box over other controls: at a panel's 98 % they show through.</summary>
+    public static readonly Color Solid = new Color(0.09f, 0.11f, 0.12f);
+
     public static Image Panel(Transform parent, string name, Color? tint = null)
     {
         var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();

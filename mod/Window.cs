@@ -69,7 +69,7 @@ internal static class Window
         var rect = (RectTransform)root.transform;
         Ui.Fill(rect, 0f);
 
-        var box = Ui.Panel(root.transform, "Panel");
+        var box = Ui.Panel(root.transform, "Panel", Ui.Solid);
         panel = box.transform;
         var boxRect = (RectTransform)panel;
         boxRect.anchorMin = boxRect.anchorMax = boxRect.pivot = new Vector2(0.5f, 0.5f);
