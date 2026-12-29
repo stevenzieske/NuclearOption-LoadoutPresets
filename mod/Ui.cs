@@ -161,7 +161,8 @@ internal static class Ui
         canvas.sortingOrder = 30100;
         canvas.additionalShaderChannels = host.GetComponentInParent<Canvas>().additionalShaderChannels;
         shade.gameObject.AddComponent<GraphicRaycaster>();
-        var box = Panel(shade.transform, "Box").transform;
+        // Solid: at the panels' 98 % the controls behind show through this dark box.
+        var box = Panel(shade.transform, "Box", new Color(0.09f, 0.11f, 0.12f)).transform;
         var rect = (RectTransform)box;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = new Vector2(width, height);
