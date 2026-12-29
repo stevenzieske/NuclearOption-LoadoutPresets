@@ -9,6 +9,7 @@
     <GameDir Condition="'$(GameDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Nuclear Option</GameDir>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="defaults.json" LogicalName="defaults.json" />
     <Reference Include="$(GameDir)/NuclearOption_Data/Managed/*.dll" Exclude="$(GameDir)/NuclearOption_Data/Managed/mscorlib.dll;$(GameDir)/NuclearOption_Data/Managed/netstandard.dll;$(GameDir)/NuclearOption_Data/Managed/System*.dll" Private="false" />
     <Reference Include="$(GameDir)/BepInEx/core/BepInEx.dll" Private="false" />
     <Reference Include="$(GameDir)/BepInEx/core/0Harmony.dll" Private="false" />

@@ -70,6 +70,26 @@ public static class Exchange
         foreach (var (aircraft, preset) in planned) mine.For(aircraft).Add(preset);
     }
 
+    /// <summary>The default presets a restore would reset.</summary>
+    public static List<string> Differing(Store mine, Store defaults) =>
+        defaults.Aircraft.SelectMany(a => a.Value.Presets.Where(p => mine.For(a.Key).Find(p.Name) is { } have && !have.SameContent(p)))
+            .Select(p => p.Name).ToList();
+
+    /// <summary>Adds the default presets that are missing. Stars and other presets are left alone.</summary>
+    /// <param name="defaults">Read anew for every call, as its presets move into the store.</param>
+    /// <param name="overwrite">Whether a changed one gets its default content back.</param>
+    public static void Restore(Store mine, Store defaults, bool overwrite)
+    {
+        foreach (var entry in defaults.Aircraft)
+            foreach (var preset in entry.Value.Presets)
+            {
+                var have = mine.For(entry.Key).Find(preset.Name);
+                if (have == null) mine.For(entry.Key).Add(preset);
+                else if (overwrite && !have.SameContent(preset))
+                    (have.Mounts, have.Fuel, have.RadarOn, have.Livery) = (preset.Mounts, preset.Fuel, preset.RadarOn, preset.Livery);
+            }
+    }
+
     // A file may be edited by hand, so nothing in it is taken on trust.
     private static void Strip(Preset preset, Func<string, bool> mount, Func<string, bool> unit,
         Func<int, List<string>, string, bool> fits, List<string> leftOut)

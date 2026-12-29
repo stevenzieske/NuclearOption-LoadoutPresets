@@ -6,6 +6,7 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 ### Added
 
 - Faction marks on cargo vehicles; presets get a [BDF] or [PALA] prefix and follow the faction, with copies for the other one on request.
+- Default presets for every aircraft, with a button that restores them.
 - Export of one preset or all of them to files, and import from them.
 - A button in the preview that loads a working air defense setup as far as it fits.
 - 3D preview with description for weapons and cargo units in the preset window.

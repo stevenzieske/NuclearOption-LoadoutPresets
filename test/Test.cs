@@ -181,6 +181,25 @@ planned = Plan(heap.Text());
 Check(planned[0].Preset.Mounts[0].Cargo.Count == 2 && planned[0].Preset.Fuel == 1f && left.Count == 1, "what does not fit is left out, fuel stays a share");
 Check(Exchange.Read("hello") == null && Exchange.Read("[1]") == null && Plan("{}").Count == 0, "other text adds nothing");
 
+// Default presets: seeded once without touching what is there, restored on request.
+var shipped = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "defaults.json"));
+Store Shipped() => Exchange.Read(shipped);
+var all = Shipped().Aircraft.SelectMany(a => a.Value.Presets.Select(p => (a.Key, p))).ToList();
+Check(Shipped().Aircraft.Count == 15 && Shipped().Aircraft.All(a => a.Value.Presets.Count >= 2), "every aircraft has a couple");
+Check(all.All(x => !Factions.Mixed(x.p)) && all.Select(x => x.Key + "|" + x.p.Name.ToLowerInvariant()).Distinct().Count() == all.Count
+    && all.All(x => Factions.Named(Factions.Bare(x.p.Name), Factions.Side(x.p)) == x.p.Name), "one faction each, unique names, the right prefix");
+var fresh = new Store();
+fresh.For("COIN").Add(Make("Close Support"));
+Exchange.Restore(fresh, Shipped(), overwrite: false);
+Check(fresh.For("COIN").Find("Close Support").SameMounts(Make("x").Mounts) && fresh.For("COIN").Find("Light Bomber") != null, "seeding adds, never overwrites");
+var kept = fresh.For("COIN").Find("Close Support"); kept.Star = true;
+fresh.For("COIN").Delete("Light Bomber");
+fresh.For("COIN").Add(Make("mine"));
+Check(Exchange.Differing(fresh, Shipped()).SequenceEqual(new[] { "Close Support" }), "what a restore would reset");
+Exchange.Restore(fresh, Shipped(), overwrite: true);
+Check(kept.Star && Exchange.Differing(fresh, Shipped()).Count == 0 && fresh.For("COIN").Find("Light Bomber") != null && fresh.For("COIN").Find("mine") != null,
+    "restore resets and re-adds defaults, keeps the star and other presets");
+
 Directory.Delete(dir, true);
 Console.WriteLine(failed == 0 ? "all checks passed" : failed + " failed");
 return failed == 0 ? 0 : 1;

@@ -92,6 +92,7 @@ internal static class Window
             bar.Refresh();
             bar.Say(message);
         })), 752f, 62f, 140f, Row);
+        Ui.Place(Ui.Button(panel, "Restore defaults", RestoreDefaults), 898f, 62f, 220f, Row);
 
         var barRoot = new GameObject("Bar", typeof(RectTransform));
         barRoot.transform.SetParent(panel, false);
@@ -109,6 +110,22 @@ internal static class Window
             redraw = true;
         };
         Show(aircraft[first]);
+    }
+
+    private static void RestoreDefaults()
+    {
+        var changed = Exchange.Differing(Plugin.Store, Plugin.Defaults());
+        var reset = changed.Count == 0 ? "" : "\n\nThese " + changed.Count + " changed ones are reset: " + string.Join(", ", changed.Take(8))
+            + (changed.Count > 8 ? " and more." : ".");
+        Dialog.Ask(root.transform, "Restore the default presets of every aircraft?" + reset + "\n\nYour other presets stay as they are.", () =>
+        {
+            Exchange.Restore(Plugin.Store, Plugin.Defaults(), overwrite: true);
+            Plugin.Save();
+            // Restored content is no change of the user's, so no copy is offered for it.
+            if (watched != null) before = Copy(watched);
+            bar.Refresh();
+            bar.Say("Default presets restored.");
+        });
     }
 
     /// <summary>Asks about the preset just left, then watches this one.</summary>

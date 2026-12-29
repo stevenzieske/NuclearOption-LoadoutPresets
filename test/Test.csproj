@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../mod/Store.cs;../mod/Battery.cs;../mod/Factions.cs;../mod/Exchange.cs" />
+    <None Include="../mod/defaults.json" CopyToOutputDirectory="PreserveNewest" />
     <Reference Include="$(GameDir)/NuclearOption_Data/Managed/Newtonsoft.Json.dll" />
   </ItemGroup>
 </Project>

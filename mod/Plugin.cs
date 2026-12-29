@@ -28,9 +28,22 @@ public class Plugin : BaseUnityPlugin
         path = Path.Combine(Paths.ConfigPath, "NuclearOptionLoadoutPresets.json");
         Store = Store.Load(path, out var warning);
         if (warning != null) Logger.LogWarning(warning);
+        if (!Store.Seeded)
+        {
+            Exchange.Restore(Store, Defaults(), overwrite: false);
+            Store.Seeded = true;
+            Save();
+        }
         var harmony = new Harmony(Info.Metadata.GUID);
         harmony.PatchAll(typeof(Hangar));
         harmony.PatchAll(typeof(Plugin));
+    }
+
+    /// <summary>The presets that come with the mod, read anew each time.</summary>
+    internal static Store Defaults()
+    {
+        using var reader = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream("defaults.json"));
+        return Exchange.Read(reader.ReadToEnd());
     }
 
     internal static void Save()

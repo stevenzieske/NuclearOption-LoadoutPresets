@@ -178,6 +178,9 @@ public class Store
     /// <summary>By the aircraft's jsonKey.</summary>
     [JsonProperty("aircraft")] public Dictionary<string, AircraftPresets> Aircraft = new Dictionary<string, AircraftPresets>();
 
+    /// <summary>The default presets were added once; a deleted one stays deleted until restored.</summary>
+    [JsonProperty("defaults")] public bool Seeded;
+
     public AircraftPresets For(string aircraft)
     {
         if (!Aircraft.TryGetValue(aircraft, out var found)) Aircraft[aircraft] = found = new AircraftPresets();
