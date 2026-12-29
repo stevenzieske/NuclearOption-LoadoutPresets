@@ -65,10 +65,10 @@ internal class PresetBar
             x += width + 6f;
             return widget;
         }
-        list = Next(Ui.Dropdown(parent, Pick, live), 260f);
+        list = Next(Ui.Dropdown(parent, Pick, live), 240f);
         // The list does not report picking what it already shows, so the hangar needs a way to load it again.
         if (withOverwrite) load = Next(Ui.Button(parent, "Load", () => Pick(list.value)), 80f);
-        name = Next(Ui.Input(parent, "Preset name"), 190f);
+        name = Next(Ui.Input(parent, "Preset name"), 180f);
         name.onSubmit.AddListener(_ => Submit());
         Next(Ui.Button(parent, "Save new", SaveNew), 120f);
         if (withOverwrite) overwrite = Next(Ui.Button(parent, "Overwrite", Overwrite), 120f);
@@ -79,7 +79,7 @@ internal class PresetBar
             x = 0f;
             y = H + 6f;
         }
-        star = Next(Ui.Button(parent, "", ToggleStar), 190f);
+        star = Next(Ui.Button(parent, "", ToggleStar), 230f);
         radar = Next(Ui.Button(parent, "", ToggleRadar), 190f);
         presetRadar = Next(Ui.Button(parent, "", CyclePresetRadar), 190f);
         // Its own reserved line under the controls, so a message moves nothing.

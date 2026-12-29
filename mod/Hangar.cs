@@ -38,10 +38,19 @@ internal static class Hangar
         if (AircraftOf(selector) != null) bar.MarkChanges();
     }
 
-    /// <summary>Escape in the name field must not leave the screen; everything else still may.</summary>
+    /// <summary>
+    /// Escape in the name field or over the preset window must not leave the screen; everything else still may.
+    /// </summary>
     [HarmonyPrefix, HarmonyPatch(typeof(AircraftSelectionMenu), nameof(AircraftSelectionMenu.ReturnToMap))]
-    private static bool KeepOpenWhileTyping() =>
-        !(Time.unscaledTime - typedAt < 0.2f && (Input.GetKeyDown(KeyCode.Escape) || GameManager.playerInput.GetButton("Pause")));
+    private static bool KeepOpenWhileTyping()
+    {
+        var escape = Input.GetKeyDown(KeyCode.Escape) || GameManager.playerInput.GetButton("Pause");
+        var keep = escape && (Window.IsOpen || Time.unscaledTime - typedAt < 0.2f);
+        Window.Close();
+        // The game asks again every frame while the button is held, so the hold lasts as long as it does.
+        if (keep) typedAt = Time.unscaledTime;
+        return !keep;
+    }
 
     /// <summary>The first time an aircraft comes up in a mission, the starred preset is what it loads.</summary>
     [HarmonyPrefix, HarmonyPatch(typeof(LoadoutSelector), nameof(LoadoutSelector.LoadDefaults))]
@@ -98,6 +107,10 @@ internal static class Hangar
         };
         bar.Picked = Apply;
         bar.Host = menu.transform;
+        // Its own line above the bar, so nothing of the game or the bar moves.
+        Ui.Place(Ui.Button(root.transform, "LOADOUT PRESETS", () => Window.Open(menu.transform, AircraftOf(selector)?.definition,
+            () => { if (group != null && AircraftOf(selector) != null) bar.Show(AircraftOf(selector).definition.jsonKey); })),
+            0f, -46f, 240f, 40f);
     }
 
     private static string Label(TMP_Dropdown dropdown) =>

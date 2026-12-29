@@ -34,7 +34,7 @@ internal static class Window
         var workshop = menu.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == "WorkshopButton");
         if (workshop == null) return;
         // Beside the button column's layout, not inside it, so no button of the game moves.
-        opener = Ui.Button(workshop.transform.parent.parent, "LOADOUT PRESETS", () => Open(menu));
+        opener = Ui.Button(workshop.transform.parent.parent, "LOADOUT PRESETS", () => Open((Transform)AccessTools.Field(typeof(MainMenu), "overlayMenuLayer").GetValue(menu)));
         opener.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
         // Same letters as the buttons above it.
         var text = opener.GetComponentInChildren<TMP_Text>(true);
@@ -47,12 +47,22 @@ internal static class Window
         rect.position = like.TransformPoint(like.rect.center) - new Vector3(0f, step * like.lossyScale.y, 0f);
     }
 
-    private static void Open(MainMenu menu)
+    private static Action closed;
+
+    public static bool IsOpen => root != null;
+
+    /// <param name="host">Where the window goes: the screen it opens over.</param>
+    /// <param name="start">The aircraft shown first, null for the first in the list.</param>
+    public static void Open(Transform host, AircraftDefinition start = null, Action onClose = null)
     {
         if (root != null) return;
         aircraft = Encyclopedia.i.aircraft.Where(a => a != null && a.IsAllowed(false)).ToList();
         if (aircraft.Count == 0) return;
-        layer = (Transform)AccessTools.Field(typeof(MainMenu), "overlayMenuLayer").GetValue(menu);
+        layer = host;
+        closed = onClose;
+        // A screen that went away took an open window with it, without Close.
+        watched = null;
+        var first = Mathf.Max(0, aircraft.IndexOf(start));
 
         var shade = Ui.Panel(layer, "LoadoutPresetsWindow", new Color(0f, 0f, 0f, 0.6f));
         root = shade.gameObject;
@@ -70,6 +80,8 @@ internal static class Window
         Ui.Place(Ui.Button(panel, "Close", Close), Width - 140f, 12f, 120f, Row);
         var planes = Ui.Place(Ui.Dropdown(panel, i => Show(aircraft[i])), 20f, 62f, 400f, Row);
         planes.AddOptions(aircraft.Select(a => a.unitName).ToList());
+        planes.SetValueWithoutNotify(first);
+        planes.RefreshShownValue();
 
         var barRoot = new GameObject("Bar", typeof(RectTransform));
         barRoot.transform.SetParent(panel, false);
@@ -85,7 +97,7 @@ internal static class Window
             editing = bar.Current ?? (editing == null || editing.Name != null ? Fresh() : editing);
             redraw = true;
         };
-        Show(aircraft[0]);
+        Show(aircraft[first]);
     }
 
     /// <summary>Asks about the preset just left, then watches this one.</summary>
@@ -110,6 +122,9 @@ internal static class Window
         if (root != null) Object.Destroy(root);
         root = null;
         bar = null;
+        var done = closed;
+        closed = null;
+        done?.Invoke();
     }
 
     private static void Show(AircraftDefinition definition)
