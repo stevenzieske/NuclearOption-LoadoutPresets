@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Builds against the DLLs of your own game install; none of them belongs in this repo. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <!-- The game ships newer copies of some framework DLLs; none is used here. -->
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+    <GameDir Condition="'$(GameDir)' == '' And '$(OS)' == 'Windows_NT'">$(MSBuildProgramFiles32)\Steam\steamapps\common\Nuclear Option</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Nuclear Option</GameDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="defaults.json" LogicalName="defaults.json" />
+    <Reference Include="$(GameDir)/NuclearOption_Data/Managed/*.dll" Exclude="$(GameDir)/NuclearOption_Data/Managed/mscorlib.dll;$(GameDir)/NuclearOption_Data/Managed/netstandard.dll;$(GameDir)/NuclearOption_Data/Managed/System*.dll" Private="false" />
+    <Reference Include="$(GameDir)/BepInEx/core/BepInEx.dll" Private="false" />
+    <Reference Include="$(GameDir)/BepInEx/core/0Harmony.dll" Private="false" />
+  </ItemGroup>
+</Project>

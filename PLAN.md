@@ -23,14 +23,16 @@ Written atomically (temp file + replace). A broken file is kept aside as `.broke
 | `mod/Plugin.cs` | entry, Harmony patches, radar watcher | yes |
 
 ## Game hooks
-- Apply in the hangar: build the `Loadout`, drop mounts the airbase/faction does not allow (`WeaponChecker.MountAllowedHQ/Airbase/Nuclear/Conflict`, cargo by HQ supply) and say which; set `previewAircraft.Networkloadout`, `weaponManager.SpawnWeapons()` (so spawned cargo matches), then put it in `GameManager.aircraftCustomization[definition]` and call `LoadoutSelector.LoadDefaults()`. The game's own code then updates dropdowns, fuel, livery and stats, and the server vets the spawn as usual.
-- Default preset: Harmony prefix on `LoadoutSelector.LoadDefaults`; if the session has no customization for the aircraft yet, insert the starred preset.
+- Apply in the hangar: build the `Loadout` with exactly `hardpointSets.Length` mounts and vet it (`WeaponChecker.MountAllowedHardpoint/HQ/Airbase/Nuclear/Conflict`; cargo vehicles need `HasVehicleDepot()` and supply); say what was dropped; fall back to a valid livery index. Then `weaponManager.RemoveWeapons()`, set `GameManager.aircraftCustomization[definition]`, `LoadoutSelector.LoadDefaults()`. One spawn of the weapons, and the server vets the spawn as usual.
+- Starred preset: Harmony prefix on `LoadoutSelector.LoadDefaults`; if the session has no customization for the aircraft yet, insert the vetted preset. So it applies on the first selection per session.
 - Save current: `LoadoutSelector.GenerateLoadoutFromDropdowns()` plus fuel slider and livery label.
-- Radar: the plugin's `Update` sees a new local aircraft, waits for its radar, and calls `CmdToggleRadar()` once if it should be off. The same command as the player's radar key. Preset override counts only if the spawned mounts and cargo equal the preset last applied.
-- Main menu: aircraft from `Encyclopedia.i.aircraft`, hardpoints from `definition.unitPrefab`'s `WeaponManager`, options from `WeaponChecker.GetAvailableWeaponsNonAlloc(null, set, null, null, ...)`.
+- Radar: the preset picked in the list, else the aircraft, says whether it should be on. When a new local aircraft appears, or a radar pod attaches to it, wait for `LocalSim` and a second, skip if `radar` is null, and call `CmdToggleRadar()` once if it is on and should be off.
+- A preset's faction is derived from its cargo: vehicles only one side stocks in the built-in missions (list and equivalents in `Factions.cs`). The prefix is part of the saved name. Stars are per faction.
+- `AircraftSelectionMenu.ReturnToMap` is skipped for Escape or Pause while the name field has focus.
+- Main menu: aircraft from `Encyclopedia.i.aircraft` without the disabled ones, hardpoints from `definition.unitPrefab`'s `WeaponManager`, options from `WeaponChecker.GetAvailableWeaponsNonAlloc(null, set, null, null, ...)`.
 
 ## UI
-Clone widgets the game already has and keep them as inactive templates: main menu buttons and name `TMP_InputField`; dropdown, slider, toggle and panel art from `GameAssets.i.settingsMenu`. No own art. Nothing of the game's layout moves.
+Clone widgets the game already has and keep them as inactive templates: main menu button and name `TMP_InputField`; dropdown, slider and toggle from the `GraphicsMenu` prefab behind `SettingsMenuButton.MenuPrefab` (never instantiate a whole menu); in the hangar the live widgets. On every clone replace the event objects (`onClick`, `onValueChanged`, `onEndEdit`), because wiring set in the editor survives `RemoveAllListeners`, and remove the game's logic scripts but keep the style ones. The window goes under `overlayMenuLayer`, the templates never (a child there hides the menu hints). The button goes into free space, so nothing of the game's layout moves.
 
 ## Left out
 3D preview in the main menu window, import/export, mission editor integration, AI aircraft.

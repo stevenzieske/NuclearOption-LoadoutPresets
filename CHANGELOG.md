@@ -3,3 +3,12 @@
 The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+
+- Faction marks on cargo vehicles; presets get a [BDF] or [PALA] prefix and follow the faction, with copies for the other one on request.
+- Default presets for every aircraft, with a button that goes back to just them.
+- Export of one preset or all of them to named files in a folder of your choice, and import from them.
+- A button in the preview that loads a working air defense setup as far as it fits.
+- 3D preview with description for weapons and cargo units in the preset window.
+- Named loadout presets per aircraft, with custom cargo, fuel and livery, in the aircraft selection screen and in a window, opened from there or the main menu, which shows each cargo bay's weight and layout.
+- Default radar setting per aircraft, with an override per preset.
