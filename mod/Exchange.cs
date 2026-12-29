@@ -75,11 +75,24 @@ public static class Exchange
         defaults.Aircraft.SelectMany(a => a.Value.Presets.Where(p => mine.For(a.Key).Find(p.Name) is { } have && !have.SameContent(p)))
             .Select(p => p.Name).ToList();
 
-    /// <summary>Adds the default presets that are missing. Stars and other presets are left alone.</summary>
+    /// <summary>The presets that are not default ones, which a restore would remove.</summary>
+    public static List<string> Extra(Store mine, Store defaults) =>
+        mine.Aircraft.SelectMany(a => a.Value.Presets.Where(p => !IsDefault(defaults, a.Key, p))).Select(p => p.Name).ToList();
+
+    private static bool IsDefault(Store defaults, string aircraft, Preset preset) =>
+        defaults.Aircraft.TryGetValue(aircraft, out var plane) && plane.Find(preset.Name) != null;
+
+    /// <summary>A name that works as a file name on Linux and Windows; empty when nothing is left of it.</summary>
+    public static string FileName(string name) =>
+        string.Join("_", name.Split("/\\:*?\"<>|\0\r\n\t".ToCharArray())).Trim().TrimEnd('.', ' ');
+
+    /// <summary>Adds the default presets that are missing.</summary>
     /// <param name="defaults">Read anew for every call, as its presets move into the store.</param>
-    /// <param name="overwrite">Whether a changed one gets its default content back.</param>
+    /// <param name="overwrite">Whether only the defaults stay, each with its default content. Stars on them are kept.</param>
     public static void Restore(Store mine, Store defaults, bool overwrite)
     {
+        if (overwrite)
+            foreach (var entry in mine.Aircraft) entry.Value.Presets.RemoveAll(p => !IsDefault(defaults, entry.Key, p));
         foreach (var entry in defaults.Aircraft)
             foreach (var preset in entry.Value.Presets)
             {

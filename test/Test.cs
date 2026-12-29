@@ -197,8 +197,16 @@ fresh.For("COIN").Delete("Light Bomber");
 fresh.For("COIN").Add(Make("mine"));
 Check(Exchange.Differing(fresh, Shipped()).SequenceEqual(new[] { "Close Support" }), "what a restore would reset");
 Exchange.Restore(fresh, Shipped(), overwrite: true);
-Check(kept.Star && Exchange.Differing(fresh, Shipped()).Count == 0 && fresh.For("COIN").Find("Light Bomber") != null && fresh.For("COIN").Find("mine") != null,
-    "restore resets and re-adds defaults, keeps the star and other presets");
+Check(kept.Star && Exchange.Differing(fresh, Shipped()).Count == 0 && fresh.For("COIN").Find("Light Bomber") != null && fresh.For("COIN").Find("mine") == null,
+    "restore resets and re-adds defaults, keeps the star, removes other presets");
+fresh.For("COIN").Add(Make("mine"));
+fresh.For("modded").Add(Make("theirs"));
+Check(Exchange.Extra(fresh, Shipped()).SequenceEqual(new[] { "mine", "theirs" }), "what a restore would remove");
+Exchange.Restore(fresh, Shipped(), overwrite: false);
+Check(fresh.For("COIN").Find("mine") != null, "seeding removes nothing");
+Exchange.Restore(fresh, Shipped(), overwrite: true);
+Check(Exchange.Extra(fresh, Shipped()).Count == 0 && fresh.For("modded").Presets.Count == 0, "only defaults are left");
+Check(Exchange.FileName(" a/b\\c:d*e?f\"g<h>i|j. ") == "a_b_c_d_e_f_g_h_i_j" && Exchange.FileName(" .. ") == "" && Exchange.FileName("[BDF] AA") == "[BDF] AA", "file names");
 
 Directory.Delete(dir, true);
 Console.WriteLine(failed == 0 ? "all checks passed" : failed + " failed");

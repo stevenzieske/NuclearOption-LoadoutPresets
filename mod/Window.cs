@@ -82,10 +82,10 @@ internal static class Window
         planes.AddOptions(aircraft.Select(a => a.unitName).ToList());
         planes.SetValueWithoutNotify(first);
         planes.RefreshShownValue();
-        var export = Ui.Place(Ui.Button(panel, "Export", () => bar.Say(Files.Export(Exchange.One(Plugin.Store, plane.jsonKey, bar.Current),
-            plane.unitName + " " + bar.Current.Name))), 440f, 62f, 140f, Row);
-        Ui.Place(Ui.Button(panel, "Export all", () => bar.Say(Files.Export(Plugin.Store,
-            "All presets " + System.DateTime.Now.ToString("yyyy-MM-dd")))), 586f, 62f, 160f, Row);
+        var export = Ui.Place(Ui.Button(panel, "Export", () => Files.Export(root.transform, Exchange.One(Plugin.Store, plane.jsonKey, bar.Current),
+            plane.unitName + " " + bar.Current.Name, bar.Say)), 440f, 62f, 140f, Row);
+        Ui.Place(Ui.Button(panel, "Export all", () => Files.Export(root.transform, Plugin.Store,
+            "All presets " + System.DateTime.Now.ToString("yyyy-MM-dd"), bar.Say)), 586f, 62f, 160f, Row);
         // Over the window itself, so that its questions close with it.
         Ui.Place(Ui.Button(panel, "Import", () => Files.Import(root.transform, message =>
         {
@@ -114,10 +114,14 @@ internal static class Window
 
     private static void RestoreDefaults()
     {
-        var changed = Exchange.Differing(Plugin.Store, Plugin.Defaults());
-        var reset = changed.Count == 0 ? "" : "\n\nThese " + changed.Count + " changed ones are reset: " + string.Join(", ", changed.Take(8))
-            + (changed.Count > 8 ? " and more." : ".");
-        Dialog.Ask(root.transform, "Restore the default presets of every aircraft?" + reset + "\n\nYour other presets stay as they are.", () =>
+        var defaults = Plugin.Defaults();
+        var removed = Exchange.Extra(Plugin.Store, defaults);
+        var changed = Exchange.Differing(Plugin.Store, defaults);
+        string List(List<string> names) => string.Join(", ", names.Take(8)) + (names.Count > 8 ? " and more." : ".");
+        var message = "Restore the default presets of every aircraft?";
+        if (removed.Count > 0) message += "\n\n" + removed.Count + " of your own are removed: " + List(removed) + "\nExport all first to keep them.";
+        if (changed.Count > 0) message += "\n\n" + changed.Count + " changed ones are reset: " + List(changed);
+        Dialog.Ask(root.transform, message, () =>
         {
             Exchange.Restore(Plugin.Store, Plugin.Defaults(), overwrite: true);
             Plugin.Save();

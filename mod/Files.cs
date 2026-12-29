@@ -8,29 +8,51 @@ using UnityEngine;
 
 namespace LoadoutPresets;
 
-/// <summary>Export files and the question before an import. The game has no file picker, so one folder.</summary>
+/// <summary>The export and import boxes. The game has no file picker, so they come with a folder chooser.</summary>
 internal static class Files
 {
-    private const float Width = 760f, Height = 260f;
+    private const float Width = 900f, Height = 300f;
     // No preset file comes near this; anything larger is not one.
     private const long Largest = 1024 * 1024;
 
-    private const string Name = "NuclearOptionLoadoutPresets", Shown = "BepInEx/config/" + Name;
-    private static string Folder => Path.Combine(Paths.ConfigPath, Name);
+    private static string Default => Path.Combine(Paths.ConfigPath, "NuclearOptionLoadoutPresets");
+    private static string Folder => string.IsNullOrEmpty(Plugin.Folder.Value) ? Default : Plugin.Folder.Value;
 
-    /// <returns>What to tell the user.</returns>
-    public static string Export(Store store, string name)
+    /// <param name="suggested">The file name offered, which can be changed.</param>
+    /// <param name="done">Gets what to tell the user.</param>
+    public static void Export(Transform host, Store store, string suggested, Action<string> done)
+    {
+        var (shade, box) = Box(host, "Export", Height);
+        var name = Ui.Place(Ui.Input(box, "File name"), 24f, 140f, Width - 48f, 40f);
+        // Longer than a preset name: the aircraft's is part of it.
+        name.characterLimit = 100;
+        name.text = Exchange.FileName(suggested);
+        FolderLine(box, () =>
+        {
+            var typed = name.text;
+            UnityEngine.Object.Destroy(shade);
+            PickFolder(host, Folder, () => Export(host, store, typed, done));
+        });
+        Ui.Place(Ui.Button(box, "Export", () =>
+        {
+            var wanted = Exchange.FileName(name.text);
+            UnityEngine.Object.Destroy(shade);
+            done(Write(store, wanted.Length == 0 ? "Presets" : wanted));
+        }), Width - 288f, Height - 64f, 126f, 40f);
+        Cancel(box, shade, Height);
+    }
+
+    private static string Write(Store store, string name)
     {
         try
         {
             Directory.CreateDirectory(Folder);
-            var safe = string.Join("_", name.Split(Path.GetInvalidFileNameChars().Concat("\\:*?\"<>|").ToArray()));
-            var file = safe + ".json";
-            for (var n = 2; File.Exists(Path.Combine(Folder, file)); n++) file = safe + " " + n + ".json";
+            var file = name + ".json";
+            for (var n = 2; File.Exists(Path.Combine(Folder, file)); n++) file = name + " " + n + ".json";
             store.Save(Path.Combine(Folder, file));
-            return "Exported to " + Shown + "/" + file;
+            return "Exported " + file + " to " + Folder;
         }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        catch (Exception e) when (Unreadable(e))
         {
             return "Not exported: " + e.Message;
         }
@@ -39,28 +61,113 @@ internal static class Files
     /// <summary>Which file to import, newest first.</summary>
     public static void Import(Transform host, Action<string> done)
     {
-        var files = Directory.Exists(Folder)
-            ? new DirectoryInfo(Folder).GetFiles("*.json").OrderByDescending(f => f.LastWriteTimeUtc).ToList()
-            : new List<FileInfo>();
-        if (files.Count == 0)
+        var files = new List<FileInfo>();
+        try
         {
-            done("Nothing to import: put files into " + Shown + ".");
-            return;
+            if (Directory.Exists(Folder)) files = new DirectoryInfo(Folder).GetFiles("*.json").OrderByDescending(f => f.LastWriteTimeUtc).ToList();
         }
-        var (shade, box) = Ui.Modal(host, "Import", Width, Height);
-        // Below the game's dropdown list (30000), which would otherwise open behind this box.
-        shade.GetComponent<Canvas>().sortingOrder = 29000;
-        Ui.Place(Ui.Label(box, "Import from " + Shown), 24f, 24f, Width - 48f, 40f);
-        var pick = Ui.Place(Ui.Dropdown(box, _ => { }), 24f, 80f, Width - 48f, 40f);
-        pick.AddOptions(files.Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList());
-        Ui.Place(Ui.Button(box, "Import", () =>
+        catch (Exception e) when (Unreadable(e))
+        {
+            done("Cannot read the folder: " + e.Message);
+        }
+        var (shade, box) = Box(host, "Import", Height);
+        FolderLine(box, () =>
+        {
+            UnityEngine.Object.Destroy(shade);
+            PickFolder(host, Folder, () => Import(host, done));
+        });
+        var pick = Ui.Place(Ui.Dropdown(box, _ => { }), 24f, 140f, Width - 48f, 40f);
+        pick.AddOptions(files.Count > 0 ? files.Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList()
+            : new List<string> { "(no preset files in this folder)" });
+        var import = Ui.Place(Ui.Button(box, "Import", () =>
         {
             var file = files[pick.value];
             UnityEngine.Object.Destroy(shade);
             Confirm(host, file, done);
         }), Width - 288f, Height - 64f, 126f, 40f);
-        Ui.Place(Ui.Button(box, "Cancel", () => UnityEngine.Object.Destroy(shade)), Width - 150f, Height - 64f, 126f, 40f);
+        pick.interactable = import.interactable = files.Count > 0;
+        Cancel(box, shade, Height);
     }
+
+    /// <summary>Walks to a folder: a subfolder from the list, one up, or a typed path.</summary>
+    private static void PickFolder(Transform host, string at, Action then)
+    {
+        const float Tall = 360f;
+        var (shade, box) = Box(host, "Choose a folder", Tall);
+        void Go(string to)
+        {
+            UnityEngine.Object.Destroy(shade);
+            PickFolder(host, to, then);
+        }
+        var parent = string.IsNullOrEmpty(at) ? null : Path.GetDirectoryName(at);
+        var folders = new List<string>();
+        try
+        {
+            // Above the top of a drive are the drives.
+            if (string.IsNullOrEmpty(at)) folders = Directory.GetLogicalDrives().ToList();
+            else if (Directory.Exists(at)) folders = Directory.GetDirectories(at).OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (Exception e) when (Unreadable(e))
+        {
+            Ui.Place(Ui.Label(box, "Cannot open: " + e.Message), 24f, 200f, Width - 48f, 40f);
+        }
+        var path = Ui.Place(Ui.Input(box, "Folder path, then Enter"), 24f, 80f, Width - 48f, 40f);
+        path.characterLimit = 0;
+        path.text = at;
+        path.onSubmit.AddListener(typed =>
+        {
+            var to = typed.Trim();
+            // A trailing slash would make "Up" stay here once; a drive keeps its own.
+            if (to.Length > 3) to = to.TrimEnd('/', '\\');
+            if (Directory.Exists(to)) Go(to);
+        });
+        var pick = Ui.Place(Ui.Dropdown(box, index =>
+        {
+            if (index > 0) Go(folders[index - 1]);
+        }), 24f, 140f, Width - 48f, 40f);
+        pick.AddOptions(new[] { folders.Count > 0 ? "Open a subfolder..." : "(no subfolders)" }
+            .Concat(folders.Select(f => Path.GetFileName(f) is { Length: > 0 } leaf ? leaf : f)).ToList());
+        var up = Ui.Place(Ui.Button(box, "Up", () => Go(parent ?? "")), 24f, Tall - 64f, 126f, 40f);
+        up.interactable = !string.IsNullOrEmpty(at);
+        Ui.Place(Ui.Button(box, "Default", () => Go(Default)), 156f, Tall - 64f, 150f, 40f);
+        var use = Ui.Place(Ui.Button(box, "Use this folder", () =>
+        {
+            Plugin.Folder.Value = at == Default ? "" : at;
+            UnityEngine.Object.Destroy(shade);
+            then();
+        }), Width - 370f, Tall - 64f, 208f, 40f);
+        // The default folder may not exist before the first export.
+        use.interactable = at == Default || Directory.Exists(at);
+        Ui.Place(Ui.Button(box, "Cancel", () =>
+        {
+            UnityEngine.Object.Destroy(shade);
+            then();
+        }), Width - 150f, Tall - 64f, 126f, 40f);
+    }
+
+    private static bool Unreadable(Exception e) =>
+        e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException
+        || e is System.Security.SecurityException;
+
+    private static (GameObject shade, Transform box) Box(Transform host, string title, float height)
+    {
+        var (shade, box) = Ui.Modal(host, title, Width, height);
+        // Below the game's dropdown list (30000), which would otherwise open behind this box.
+        shade.GetComponent<Canvas>().sortingOrder = 29000;
+        Ui.Place(Ui.Label(box, title), 24f, 16f, Width - 48f, 40f);
+        return (shade, box);
+    }
+
+    private static void FolderLine(Transform box, Action change)
+    {
+        var label = Ui.Place(Ui.Label(box, Folder), 24f, 80f, Width - 300f, 40f);
+        label.richText = false;
+        Ui.Shrink(label);
+        Ui.Place(Ui.Button(box, "Change folder", change), Width - 264f, 80f, 240f, 40f);
+    }
+
+    private static void Cancel(Transform box, GameObject shade, float height) =>
+        Ui.Place(Ui.Button(box, "Cancel", () => UnityEngine.Object.Destroy(shade)), Width - 150f, height - 64f, 126f, 40f);
 
     private static void Confirm(Transform host, FileInfo file, Action<string> done)
     {
@@ -70,7 +177,7 @@ internal static class Files
             file.Refresh();
             if (file.Length <= Largest) theirs = Exchange.Read(File.ReadAllText(file.FullName));
         }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        catch (Exception e) when (Unreadable(e))
         {
             done("Not imported: " + e.Message);
             return;

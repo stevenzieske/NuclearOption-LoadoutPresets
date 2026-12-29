@@ -28,6 +28,7 @@ public class Plugin : BaseUnityPlugin
         path = Path.Combine(Paths.ConfigPath, "NuclearOptionLoadoutPresets.json");
         Store = Store.Load(path, out var warning);
         if (warning != null) Logger.LogWarning(warning);
+        Folder = Config.Bind("Files", "Folder", "", "Where presets are exported to and imported from. Empty: beside this file.");
         if (!Store.Seeded)
         {
             Exchange.Restore(Store, Defaults(), overwrite: false);
@@ -38,6 +39,9 @@ public class Plugin : BaseUnityPlugin
         harmony.PatchAll(typeof(Hangar));
         harmony.PatchAll(typeof(Plugin));
     }
+
+    /// <summary>The chosen export folder, empty for the default one.</summary>
+    internal static BepInEx.Configuration.ConfigEntry<string> Folder;
 
     /// <summary>The presets that come with the mod, read anew each time.</summary>
     internal static Store Defaults()
