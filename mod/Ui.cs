@@ -178,6 +178,35 @@ internal static class Ui
         text.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
+    /// <summary>A list that scrolls, with a bar. Its rows go into what is returned, whose height is theirs.</summary>
+    public static RectTransform ScrollList(Transform parent, float x, float y, float width, float height)
+    {
+        const float Bar = 12f;
+        var view = Panel(parent, "List", new Color(0f, 0f, 0f, 0.35f));
+        Place(view, x, y, width - Bar - 4f, height);
+        view.gameObject.AddComponent<RectMask2D>();
+        var content = (RectTransform)new GameObject("Rows", typeof(RectTransform)).transform;
+        content.SetParent(view.transform, false);
+        content.anchorMin = content.anchorMax = content.pivot = new Vector2(0f, 1f);
+        content.sizeDelta = new Vector2(width - Bar - 4f, 0f);
+        var track = Panel(parent, "Scrollbar", new Color(0f, 0f, 0f, 0.35f));
+        Place(track, x + width - Bar, y, Bar, height);
+        var handle = Panel(track.transform, "Handle", new Color(0.32f, 0.35f, 0.37f));
+        Fill(handle, 0f);
+        var bar = track.gameObject.AddComponent<Scrollbar>();
+        bar.handleRect = handle.rectTransform;
+        bar.targetGraphic = handle;
+        bar.direction = Scrollbar.Direction.BottomToTop;
+        var scroll = view.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = view.rectTransform;
+        scroll.content = content;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 40f;
+        scroll.verticalScrollbar = bar;
+        return content;
+    }
+
     public static TMP_InputField Input(Transform parent, string placeholder)
     {
         var copy = Clone(input, parent);

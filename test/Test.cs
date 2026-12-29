@@ -208,6 +208,15 @@ Exchange.Restore(fresh, Shipped(), overwrite: true);
 Check(Exchange.Extra(fresh, Shipped()).Count == 0 && fresh.For("modded").Presets.Count == 0, "only defaults are left");
 Check(Exchange.FileName(" a/b\\c:d*e?f\"g<h>i|j. ") == "a_b_c_d_e_f_g_h_i_j" && Exchange.FileName(" .. ") == "" && Exchange.FileName("[BDF] AA") == "[BDF] AA", "file names");
 
+// The folder browser's shortcuts.
+var home = Path.Combine(dir, "home");
+foreach (var sub in new[] { "Dokumente", "Downloads" }) Directory.CreateDirectory(Path.Combine(home, sub));
+var places = Places.List(name => name == "WINEHOMEDIR" ? "\\??\\" + home : "elsewhere", Path.Combine(dir, "presets"));
+Check(places.Select(p => p.Name).SequenceEqual(new[] { "Home", "Documents", "Downloads", "Mod folder", "Computer" }) && places[1].Path == Path.Combine(home, "Dokumente"),
+    "under Proton the Linux home and its folders; only the ones there are");
+Check(Places.List(name => name == "USERPROFILE" ? home : null, "x")[0].Path == home, "on Windows the user profile");
+Check(Places.List(_ => null, "x").Select(p => p.Name).SequenceEqual(new[] { "Mod folder", "Computer" }), "no home found");
+
 Directory.Delete(dir, true);
 Console.WriteLine(failed == 0 ? "all checks passed" : failed + " failed");
 return failed == 0 ? 0 : 1;

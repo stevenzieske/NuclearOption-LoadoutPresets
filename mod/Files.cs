@@ -89,10 +89,10 @@ internal static class Files
         Cancel(box, shade, Height);
     }
 
-    /// <summary>Walks to a folder: a subfolder from the list, one up, or a typed path.</summary>
+    /// <summary>A folder browser: shortcuts on the left, the folder's content to click through on the right.</summary>
     private static void PickFolder(Transform host, string at, Action then)
     {
-        const float Tall = 360f;
+        const float Tall = 760f, Row = 40f, Side = 200f, Top = 140f, ListHeight = 530f;
         var (shade, box) = Box(host, "Choose a folder", Tall);
         void Go(string to)
         {
@@ -100,18 +100,9 @@ internal static class Files
             PickFolder(host, to, then);
         }
         var parent = string.IsNullOrEmpty(at) ? null : Path.GetDirectoryName(at);
-        var folders = new List<string>();
-        try
-        {
-            // Above the top of a drive are the drives.
-            if (string.IsNullOrEmpty(at)) folders = Directory.GetLogicalDrives().ToList();
-            else if (Directory.Exists(at)) folders = Directory.GetDirectories(at).OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
-        }
-        catch (Exception e) when (Unreadable(e))
-        {
-            Ui.Place(Ui.Label(box, "Cannot open: " + e.Message), 24f, 200f, Width - 48f, 40f);
-        }
-        var path = Ui.Place(Ui.Input(box, "Folder path, then Enter"), 24f, 80f, Width - 48f, 40f);
+        var up = Ui.Place(Ui.Button(box, "Up", () => Go(parent ?? "")), 24f, 80f, 100f, Row);
+        up.interactable = !string.IsNullOrEmpty(at);
+        var path = Ui.Place(Ui.Input(box, "Folder path, then Enter"), 136f, 80f, Width - 160f, Row);
         path.characterLimit = 0;
         path.text = at;
         path.onSubmit.AddListener(typed =>
@@ -121,28 +112,81 @@ internal static class Files
             if (to.Length > 3) to = to.TrimEnd('/', '\\');
             if (Directory.Exists(to)) Go(to);
         });
-        var pick = Ui.Place(Ui.Dropdown(box, index =>
+        var y = Top;
+        foreach (var place in Places.List(Environment.GetEnvironmentVariable, Default))
         {
-            if (index > 0) Go(folders[index - 1]);
-        }), 24f, 140f, Width - 48f, 40f);
-        pick.AddOptions(new[] { folders.Count > 0 ? "Open a subfolder..." : "(no subfolders)" }
-            .Concat(folders.Select(f => Path.GetFileName(f) is { Length: > 0 } leaf ? leaf : f)).ToList());
-        var up = Ui.Place(Ui.Button(box, "Up", () => Go(parent ?? "")), 24f, Tall - 64f, 126f, 40f);
-        up.interactable = !string.IsNullOrEmpty(at);
-        Ui.Place(Ui.Button(box, "Default", () => Go(Default)), 156f, Tall - 64f, 150f, 40f);
+            var to = place.Path;
+            Ui.Place(Ui.Button(box, place.Name, () => Go(to)), 24f, y, Side, Row);
+            y += Row + 6f;
+        }
+
+        var folders = new List<string>();
+        var files = new List<string>();
+        var problem = "";
+        try
+        {
+            // Above the top of a drive are the drives.
+            if (string.IsNullOrEmpty(at)) folders = Directory.GetLogicalDrives().ToList();
+            else if (Directory.Exists(at))
+            {
+                folders = Directory.GetDirectories(at).Where(d => !Path.GetFileName(d).StartsWith("."))
+                    .OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
+                files = Directory.GetFiles(at, "*.json").Select(Path.GetFileName).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+            }
+        }
+        catch (Exception e) when (Unreadable(e))
+        {
+            problem = "Cannot open: " + e.Message;
+        }
+        var rows = Ui.ScrollList(box, 36f + Side, Top, Width - 60f - Side, ListHeight);
+        var wide = rows.sizeDelta.x;
+        var line = 0f;
+        // A widget each: thousands of them would stall the game. Deeper ones can be typed.
+        const int Most = 300;
+        var more = Math.Max(0, folders.Count - Most) + Math.Max(0, files.Count - Math.Max(0, Most - folders.Count));
+        foreach (var folder in folders.Take(Most))
+        {
+            var to = folder;
+            var row = Ui.Place(Ui.Button(rows, Path.GetFileName(folder) is { Length: > 0 } leaf ? leaf : folder, () => Go(to)),
+                0f, line, wide, Row - 4f);
+            var text = row.GetComponentInChildren<TMP_Text>(true);
+            text.richText = false;
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+            Ui.Fill(text, 12f);
+            line += Row;
+        }
+        // The preset files are shown, so the right folder is recognised, but not picked here.
+        foreach (var file in files.Take(Math.Max(0, Most - folders.Count)))
+        {
+            var label = Ui.Place(Ui.Label(rows, file), 12f, line, wide - 24f, Row - 4f);
+            label.color *= new Color(1f, 1f, 1f, 0.5f);
+            line += Row;
+        }
+        if (more > 0)
+        {
+            Ui.Place(Ui.Label(rows, "... and " + more + " more. Type the path above."), 12f, line, wide - 24f, Row - 4f);
+            line += Row;
+        }
+        if (line == 0f)
+        {
+            Ui.Place(Ui.Label(rows, problem.Length > 0 ? problem : "No folders here."), 12f, 0f, wide - 24f, Row);
+            line = Row;
+        }
+        rows.sizeDelta = new Vector2(wide, line);
+
         var use = Ui.Place(Ui.Button(box, "Use this folder", () =>
         {
             Plugin.Folder.Value = at == Default ? "" : at;
             UnityEngine.Object.Destroy(shade);
             then();
-        }), Width - 370f, Tall - 64f, 208f, 40f);
-        // The default folder may not exist before the first export.
+        }), Width - 370f, Tall - 64f, 208f, Row);
+        // The mod's folder may not exist before the first export.
         use.interactable = at == Default || Directory.Exists(at);
         Ui.Place(Ui.Button(box, "Cancel", () =>
         {
             UnityEngine.Object.Destroy(shade);
             then();
-        }), Width - 150f, Tall - 64f, 126f, 40f);
+        }), Width - 150f, Tall - 64f, 126f, Row);
     }
 
     private static bool Unreadable(Exception e) =>
