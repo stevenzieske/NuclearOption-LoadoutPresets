@@ -39,6 +39,10 @@ public class Preset
         return true;
     }
 
+    /// <summary>Everything but the name and the star.</summary>
+    public bool SameContent(Preset other) => RadarOn == other.RadarOn && Math.Abs(Fuel - other.Fuel) < 0.005f
+        && Livery == other.Livery && SameMounts(other.Mounts);
+
     /// <summary>Whether this loadout is no longer what the preset holds.</summary>
     public bool ChangedBy(Preset now) =>
         Math.Abs(Fuel - now.Fuel) > 0.005f || Livery != null && Livery != now.Livery || !SameMounts(now.Mounts);
@@ -150,17 +154,22 @@ public class AircraftPresets
         Presets.Remove(Find(name));
     }
 
-    public string UniqueName(string wanted)
+    public string UniqueName(string wanted) => Numbered(wanted, name => Find(name) != null);
+
+    /// <summary>The name, or the name and the first number that is free.</summary>
+    public static string Numbered(string wanted, Func<string, bool> taken)
     {
         var name = wanted;
-        for (var n = 2; Find(name) != null; n++)
-        {
-            var suffix = " " + n;
-            // The prefix does not count against the length.
-            var room = MaxName + wanted.Length - Factions.Bare(wanted).Length - suffix.Length;
-            name = wanted.Substring(0, Math.Min(wanted.Length, room)) + suffix;
-        }
+        for (var n = 2; taken(name); n++) name = Number(wanted, n);
         return name;
+    }
+
+    /// <summary>The name with a number; a prefix does not count against the length.</summary>
+    public static string Number(string name, int n)
+    {
+        var suffix = " " + n;
+        var room = MaxName + name.Length - Factions.Bare(name).Length - suffix.Length;
+        return name.Substring(0, Math.Min(name.Length, room)) + suffix;
     }
 }
 
@@ -183,9 +192,7 @@ public class Store
         var text = File.ReadAllText(path);
         try
         {
-            var store = JsonConvert.DeserializeObject<Store>(text) ?? throw new JsonException("the file is empty");
-            store.Repair();
-            return store;
+            return Parse(text);
         }
         catch (JsonException e)
         {
@@ -195,6 +202,14 @@ public class Store
             warning = "Cannot read the presets, kept as " + aside + ": " + e.Message;
             return new Store();
         }
+    }
+
+    /// <exception cref="JsonException">The text is not a preset file.</exception>
+    public static Store Parse(string text)
+    {
+        var store = JsonConvert.DeserializeObject<Store>(text) ?? throw new JsonException("the file is empty");
+        store.Repair();
+        return store;
     }
 
     private void Repair()
@@ -212,6 +227,7 @@ public class Store
                 {
                     var mount = preset.Mounts[i] ??= new PresetMount();
                     mount.Cargo ??= new List<string>();
+                    mount.Cargo.RemoveAll(unit => unit == null);
                 }
             }
             if (plane.Find(plane.OldDefault) is { } starred) starred.Star = true;
@@ -220,10 +236,12 @@ public class Store
         }
     }
 
+    public string Text() => JsonConvert.SerializeObject(this, Formatting.Indented);
+
     public void Save(string path)
     {
         var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonConvert.SerializeObject(this, Formatting.Indented));
+        File.WriteAllText(temp, Text());
         if (File.Exists(path)) File.Replace(temp, path, null);
         else File.Move(temp, path);
     }

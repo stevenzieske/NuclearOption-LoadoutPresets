@@ -147,6 +147,40 @@ File.WriteAllText(path, "{\"aircraft\":{\"jet\":{\"presets\":[null,{\"name\":\"a
 var holes = Store.Load(path, out warning);
 Check(holes.For("jet").Presets.Count == 1 && holes.For("jet").Find("a").Mounts.Count == 2 && holes.For("jet").Find("a").Mounts[0].Cargo.Count == 0 && holes.For("x").Presets.Count == 0, "nulls in the file are filled in");
 
+// Export and import: files from others only ever add.
+Preset Site(string name, string unit, float fuel = 1f) => new Preset { Name = name, Fuel = fuel, Star = true, Mounts = new List<PresetMount> { new PresetMount { Mount = "pallet", Cargo = new List<string> { unit } } } };
+var from = new Store();
+from.For("jet").Add(Site("AA", "AFV8_SAM"));
+from.For("jet").Add(Site("AA", "Linebreaker_SAM"));
+var exported = Exchange.One(from, "jet", from.For("jet").Find("[BDF] AA")).Text();
+var to = new Store();
+var left = new List<string>();
+List<(string Aircraft, Preset Preset)> Plan(string text) => Exchange.Plan(to, Exchange.Read(text), a => a == "jet", m => m == "pallet", u => u != "gone", (a, bay, held, u) => held.Count < 2, left);
+var planned = Plan(exported);
+Check(planned.Count == 2 && to.Aircraft.Count == 0 && planned.All(p => !p.Preset.Star), "the preset and its copy, no stars, nothing written yet");
+Exchange.Apply(to, planned);
+Check(to.For("jet").Find("[BDF] AA") != null && to.For("jet").Find("[PALA] AA") != null && Plan(exported).Count == 0, "the same file adds nothing twice");
+from.For("jet").Find("[BDF] AA").Fuel = from.For("jet").Find("[PALA] AA").Fuel = 0.5f;
+var numbered = Plan(from.Text());
+Check(numbered.Select(p => p.Preset.Name).OrderBy(n => n).SequenceEqual(new[] { "[BDF] AA 2", "[PALA] AA 2" }), "a different preset of the name gets a number, the pair the same one");
+Exchange.Apply(to, numbered);
+Check(Plan(from.Text()).Count == 0, "numbered ones are recognised");
+to.For("jet").Add(Site("A 2", "common"));
+Check(Plan("{\"aircraft\":{\"jet\":{\"presets\":[{\"name\":\"Anti air\",\"fuel\":1,\"mounts\":[{\"mount\":\"pallet\",\"cargo\":[\"common\"]}]}]}}}").Count == 1, "a like-named preset is not an earlier import");
+left.Clear();
+var odd = new Store();
+odd.For("ufo").Add(Site("far", "x"));
+odd.For("jet").Add(Site("less", "gone"));
+var mix = Site("mix", "AFV8_SAM"); mix.Mounts[0].Cargo.Add("Truck2-R"); odd.For("jet").Presets.Add(mix);
+planned = Plan(odd.Text());
+Check(planned.Count == 1 && planned[0].Preset.Name == "less" && planned[0].Preset.Mounts[0].Cargo.Count == 0 && left.Count == 3, "what the game does not know, or mixes, is left out and said");
+var full = Site("heap", "common", 7f); full.Mounts[0].Cargo.AddRange(new[] { "common", "common" });
+var heap = new Store(); heap.For("jet").Presets.Add(full);
+left.Clear();
+planned = Plan(heap.Text());
+Check(planned[0].Preset.Mounts[0].Cargo.Count == 2 && planned[0].Preset.Fuel == 1f && left.Count == 1, "what does not fit is left out, fuel stays a share");
+Check(Exchange.Read("hello") == null && Exchange.Read("[1]") == null && Plan("{}").Count == 0, "other text adds nothing");
+
 Directory.Delete(dir, true);
 Console.WriteLine(failed == 0 ? "all checks passed" : failed + " failed");
 return failed == 0 ? 0 : 1;

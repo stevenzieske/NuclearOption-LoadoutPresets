@@ -82,6 +82,16 @@ internal static class Window
         planes.AddOptions(aircraft.Select(a => a.unitName).ToList());
         planes.SetValueWithoutNotify(first);
         planes.RefreshShownValue();
+        var export = Ui.Place(Ui.Button(panel, "Export", () => bar.Say(Files.Export(Exchange.One(Plugin.Store, plane.jsonKey, bar.Current),
+            plane.unitName + " " + bar.Current.Name))), 440f, 62f, 140f, Row);
+        Ui.Place(Ui.Button(panel, "Export all", () => bar.Say(Files.Export(Plugin.Store,
+            "All presets " + System.DateTime.Now.ToString("yyyy-MM-dd")))), 586f, 62f, 160f, Row);
+        // Over the window itself, so that its questions close with it.
+        Ui.Place(Ui.Button(panel, "Import", () => Files.Import(root.transform, message =>
+        {
+            bar.Refresh();
+            bar.Say(message);
+        })), 752f, 62f, 140f, Row);
 
         var barRoot = new GameObject("Bar", typeof(RectTransform));
         barRoot.transform.SetParent(panel, false);
@@ -95,6 +105,7 @@ internal static class Window
             // The picked preset is edited; a draft stays until one is picked; a deleted one is left.
             if (bar.Current != watched) Watch(bar.Current);
             editing = bar.Current ?? (editing == null || editing.Name != null ? Fresh() : editing);
+            export.interactable = bar.Current != null;
             redraw = true;
         };
         Show(aircraft[first]);
