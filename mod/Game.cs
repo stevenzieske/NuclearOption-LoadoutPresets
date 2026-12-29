@@ -31,23 +31,10 @@ internal static class Game
     public static string CargoName(string key) =>
         Encyclopedia.Lookup.TryGetValue(key, out var unit) && unit.IsAirdroppable ? "^" + unit.unitName : UnitName(key);
 
-    // Vehicles that only one side stocks in the game's built-in missions. Anything else counts as shared.
-    private static readonly string[] OnlyBdf = { "AFV8_APC", "AFV8_IFV", "AFV8_SAM", "HLT-FC", "HLT-FT", "HLT-M", "HLT-MART" };
-    private static readonly string[] OnlyPala =
-    {
-        "Linebreaker_APC", "Linebreaker_IFV", "Linebreaker_SAM",
-        "Truck2-FC", "Truck2-FT", "Truck2-M", "Truck2-MLRS", "Truck2-MRAP", "Truck2-R",
-    };
-
-    /// <summary>The faction tag of a unit only one side has, else null.</summary>
-    public static string Side(string unit) => OnlyBdf.Contains(unit) ? "BDF" : OnlyPala.Contains(unit) ? "PALA" : null;
-
-    public static string Side(Preset preset) => Factions.Of(preset.Mounts.SelectMany(m => m.Cargo), Side);
-
     /// <summary>Whether this belongs on a side; null for "any side" on either end.</summary>
     public static bool Suits(string own, string side) => own == null || side == null || own == side;
 
-    private static string Tagged(string name, string unit) => Side(unit) is { } side ? name + " [" + side + "]" : name;
+    private static string Tagged(string name, string unit) => Factions.Side(unit) is { } side ? name + " [" + side + "]" : name;
 
     public static string MarkedName(string unit) => Tagged(CargoName(unit), unit);
 
@@ -61,11 +48,15 @@ internal static class Game
             // Only partners this unit's side can have; a shared unit lists both sides', marked.
             text += "\n\nRecommended with:";
             foreach (var group in battery.Roles.Where(role => !role.Contains(unit.jsonKey)))
-                text += "\n- " + string.Join(" or ", group.Where(p => Suits(Side(p), Side(unit.jsonKey)))
+                text += "\n- " + string.Join(" or ", group.Where(p => Suits(Factions.Side(p), Factions.Side(unit.jsonKey)))
                     .Select(p => Tagged(UnitName(p), p)));
         }
         return text;
     }
+
+    /// <summary>"2x A, 1x B".</summary>
+    public static string Counted(IEnumerable<string> units, System.Func<string, string> name) =>
+        string.Join(", ", units.GroupBy(k => k).Select(g => g.Count() + "x " + name(g.Key)));
 
     public static List<PresetMount> FromLoadout(Loadout loadout) => loadout.mounts.Select(m => new PresetMount
     {
@@ -90,17 +81,51 @@ internal static class Game
         return placed;
     }
 
+    /// <summary>Whether the unit still goes on top of what the bay holds.</summary>
+    public static bool Fits(HardpointSet set, List<string> cargo, string key)
+    {
+        if (!Encyclopedia.Lookup.TryGetValue(key, out var unit)) return false;
+        Pack(set, cargo, out var packer, out var mass);
+        return CargoManagerUI.AllowedAndFits(new CargoLimits(set.dimensions, set.massLimit), mass, unit)
+            && packer.Insert(unit.width, unit.length).HasValue;
+    }
+
     /// <summary>What still goes on top of what the bay already holds, lightest first.</summary>
     public static List<UnitDefinition> Loadable(HardpointSet set, List<string> cargo)
     {
         Pack(set, cargo, out _, out var mass);
         var limits = new CargoLimits(set.dimensions, set.massLimit);
-        return Encyclopedia.Lookup.Values.Where(unit =>
+        return Encyclopedia.Lookup.Values
+            // The cheap test first, so that the bay is only packed again for what may go in.
+            .Where(unit => CargoManagerUI.AllowedAndFits(limits, mass, unit) && Fits(set, cargo, unit.jsonKey))
+            .OrderBy(unit => unit.mass).ToList();
+    }
+
+    /// <summary>
+    /// What the cargo list offers: a side's unit needs room only beside what stays when the other side's goes.
+    /// </summary>
+    public static List<UnitDefinition> Offered(HardpointSet set, List<string> cargo) =>
+        cargo.All(k => Factions.Side(k) == null) ? Loadable(set, cargo) : new[] { null, Factions.Bdf, Factions.Pala }
+            .SelectMany(side => Loadable(set, cargo.Where(k => Suits(Factions.Side(k), side)).ToList()).Where(u => Factions.Side(u.jsonKey) == side))
+            .OrderBy(u => u.mass).ToList();
+
+    /// <summary>The preset for the other faction, as far as its vehicles fit; the livery is left open.</summary>
+    public static Preset Counterpart(AircraftDefinition aircraft, Preset source, string side, List<string> leftOut)
+    {
+        var sets = Sets(aircraft);
+        var copy = new Preset { RadarOn = source.RadarOn, Fuel = source.Fuel };
+        for (var i = 0; i < source.Mounts.Count; i++)
         {
-            if (!CargoManagerUI.AllowedAndFits(limits, mass, unit)) return false;
-            Pack(set, cargo, out var packer, out _);
-            return packer.Insert(unit.width, unit.length).HasValue;
-        }).OrderBy(unit => unit.mass).ToList();
+            var cargo = new List<string>();
+            foreach (var key in source.Mounts[i].Cargo)
+            {
+                var swapped = Factions.Swap(key, side);
+                if (i < sets.Length && Fits(sets[i], cargo, swapped)) cargo.Add(swapped);
+                else leftOut.Add(UnitName(swapped));
+            }
+            copy.Mounts.Add(new PresetMount { Mount = source.Mounts[i].Mount, Cargo = cargo });
+        }
+        return copy;
     }
 
     /// <summary>

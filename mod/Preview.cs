@@ -64,31 +64,19 @@ internal class Preview : MonoBehaviour
     public static void Show(Transform window, string title, string description, GameObject prefab,
         string action = null, Action act = null)
     {
-        var shade = Ui.Panel(window, "Preview", new Color(0f, 0f, 0f, 0.6f));
-        Ui.Fill(shade, 0f);
-        // Above an open dropdown list, so the list is still there after closing.
-        var canvas = shade.gameObject.AddComponent<Canvas>();
-        canvas.overrideSorting = true;
-        canvas.sortingOrder = 30100;
-        canvas.additionalShaderChannels = window.GetComponentInParent<Canvas>().additionalShaderChannels;
-        shade.gameObject.AddComponent<GraphicRaycaster>();
-        var preview = shade.gameObject.AddComponent<Preview>();
-        var box = Ui.Panel(shade.transform, "Box").transform;
-        var rect = (RectTransform)box;
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = new Vector2(Width, Height);
-        rect.anchoredPosition = Vector2.zero;
+        var (shade, box) = Ui.Modal(window, "Preview", Width, Height);
+        var preview = shade.AddComponent<Preview>();
         Ui.Place(Ui.Label(box, title), 20f, 12f, Width - 420f, 40f);
         if (action != null)
         {
             var button = Ui.Place(Ui.Button(box, action, () =>
             {
-                Destroy(shade.gameObject);
+                Destroy(shade);
                 act();
             }), Width - 390f, 12f, 240f, 40f);
             button.interactable = act != null;
         }
-        Ui.Place(Ui.Button(box, "Close", () => Destroy(shade.gameObject)), Width - 140f, 12f, 120f, 40f);
+        Ui.Place(Ui.Button(box, "Close", () => Destroy(shade)), Width - 140f, 12f, 120f, 40f);
         var about = Ui.Place(Ui.Label(box, description, TextAlignmentOptions.TopLeft), 20f, 468f, Width - 40f, Height - 484f);
         about.textWrappingMode = TextWrappingModes.Normal;
 

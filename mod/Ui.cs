@@ -151,6 +151,24 @@ internal static class Ui
         return copy;
     }
 
+    /// <summary>A box in the middle of a dimmed screen, above an open dropdown list, which so stays open.</summary>
+    public static (GameObject shade, Transform box) Modal(Transform host, string name, float width, float height)
+    {
+        var shade = Panel(host, name, new Color(0f, 0f, 0f, 0.6f));
+        Fill(shade, 0f);
+        var canvas = shade.gameObject.AddComponent<Canvas>();
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = 30100;
+        canvas.additionalShaderChannels = host.GetComponentInParent<Canvas>().additionalShaderChannels;
+        shade.gameObject.AddComponent<GraphicRaycaster>();
+        var box = Panel(shade.transform, "Box").transform;
+        var rect = (RectTransform)box;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(width, height);
+        rect.anchoredPosition = Vector2.zero;
+        return (shade.gameObject, box);
+    }
+
     /// <summary>Text that gets smaller instead of taking a second line.</summary>
     public static void Shrink(TMP_Text text)
     {

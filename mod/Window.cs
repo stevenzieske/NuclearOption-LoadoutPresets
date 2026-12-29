@@ -23,6 +23,10 @@ internal static class Window
     private static AircraftDefinition plane;
     // What the editor shows: the picked preset itself, or a draft that "Save new" copies.
     private static Preset editing;
+    private static Transform layer;
+    // The picked preset as it was when picked: on leaving it, a change is offered to the other faction's copy.
+    private static Preset watched, before;
+    private static string watchedKey;
 
     public static void Attach(MainMenu menu)
     {
@@ -48,7 +52,7 @@ internal static class Window
         if (root != null) return;
         aircraft = Encyclopedia.i.aircraft.Where(a => a != null && a.IsAllowed(false)).ToList();
         if (aircraft.Count == 0) return;
-        var layer = (Transform)AccessTools.Field(typeof(MainMenu), "overlayMenuLayer").GetValue(menu);
+        layer = (Transform)AccessTools.Field(typeof(MainMenu), "overlayMenuLayer").GetValue(menu);
 
         var shade = Ui.Panel(layer, "LoadoutPresetsWindow", new Color(0f, 0f, 0f, 0.6f));
         root = shade.gameObject;
@@ -72,18 +76,37 @@ internal static class Window
         Ui.Place(barRoot.transform, 20f, 112f, Width - 40f, 90f);
         bar = new PresetBar(barRoot.transform, 2, false);
         bar.Capture = () => Copy(editing);
+        bar.Host = layer;
         editing = null;
         bar.Refreshed = () =>
         {
             // The picked preset is edited; a draft stays until one is picked; a deleted one is left.
+            if (bar.Current != watched) Watch(bar.Current);
             editing = bar.Current ?? (editing == null || editing.Name != null ? Fresh() : editing);
             redraw = true;
         };
         Show(aircraft[0]);
     }
 
+    /// <summary>Asks about the preset just left, then watches this one.</summary>
+    private static void Watch(Preset preset)
+    {
+        if (watched != null && Plugin.Store.For(watchedKey).Presets.Contains(watched)
+            && (!watched.SameMounts(before.Mounts) || watched.Fuel != before.Fuel || watched.RadarOn != before.RadarOn))
+            Twins.Offer(layer, watchedKey, watched, () =>
+            {
+                // The copy may be the preset now watched: what was just written is no change of the user's.
+                if (watched != null) before = Copy(watched);
+                bar?.Refresh();
+            });
+        watched = preset;
+        before = preset == null ? null : Copy(preset);
+        watchedKey = plane.jsonKey;
+    }
+
     public static void Close()
     {
+        if (root != null) Watch(null);
         if (root != null) Object.Destroy(root);
         root = null;
         bar = null;
@@ -116,8 +139,11 @@ internal static class Window
     {
         if (bar.Current == editing)
         {
-            bar.Plane.KeepOneStar(editing, Game.Side);
+            var from = editing.Name;
+            bar.Plane.Refile(editing);
+            PresetBar.Renamed(plane.jsonKey, from, editing.Name);
             Plugin.Save();
+            bar.Refresh();
         }
         // Not now: this runs inside an event of one of the widgets being replaced.
         redraw = true;
@@ -153,6 +179,14 @@ internal static class Window
         Bays(sets);
     }
 
+    /// <summary>One side's vehicles push out the other's, so that is asked first.</summary>
+    private static void ConfirmOtherSideGoes(string side, string what, Action go)
+    {
+        var goes = Game.Counted(editing.Mounts.SelectMany(m => m.Cargo).Where(k => !Game.Suits(Factions.Side(k), side)), Game.MarkedName);
+        if (goes.Length == 0) go();
+        else Dialog.Ask(layer, what + " removes " + goes + ".\n\nContinue?", go);
+    }
+
     private static void ShowUnit(UnitDefinition unit)
     {
         var about = Game.About(unit);
@@ -163,18 +197,18 @@ internal static class Window
             // Spread over every custom cargo bay: a small one holds only a part.
             var sets = Game.Sets(plane);
             var bays = Enumerable.Range(0, sets.Length).Where(i => Game.HasCargo(Game.Mount(editing.Mounts[i].Mount))).ToList();
-            var setup = battery.Fill(unit.jsonKey, Game.Side(unit.jsonKey) ?? Game.Side(editing), Game.Side, bays.Count,
-                (bay, held, key) => Game.Loadable(sets[bays[bay]], held).Any(u => u.jsonKey == key));
+            var setup = battery.Fill(unit.jsonKey, Factions.Side(unit.jsonKey) ?? Factions.Side(editing), Factions.Side, bays.Count,
+                (bay, held, key) => Game.Fits(sets[bays[bay]], held, key));
             action = setup == null ? "Setup does not fit" : "Replace cargo with setup";
             if (setup != null)
             {
-                about += "\n\nSetup: " + string.Join(", ", setup.SelectMany(held => held).GroupBy(k => k)
-                    .Select(g => g.Count() + "x " + Game.UnitName(g.Key)));
-                act = () =>
+                about += "\n\nSetup: " + Game.Counted(setup.SelectMany(held => held), Game.UnitName);
+                var side = Factions.Of(setup.SelectMany(held => held), Factions.Side);
+                act = () => ConfirmOtherSideGoes(side, "This setup", () =>
                 {
                     for (var i = 0; i < bays.Count; i++) editing.Mounts[bays[i]].Cargo = setup[i];
                     Edited();
-                };
+                });
             }
         }
         Preview.Show(root.transform, unit.unitName, about, unit.unitPrefab, action, act);
@@ -212,9 +246,7 @@ internal static class Window
         }
         if (!Game.HasCargo(mount)) return;
 
-        // Once the preset holds one side's vehicle, the other side's are no longer offered.
-        var side = Game.Side(editing);
-        var units = Game.Loadable(set, saved.Cargo).Where(u => Game.Suits(Game.Side(u.jsonKey), side)).ToList();
+        var units = Game.Offered(set, saved.Cargo);
         var choice = Ui.Place(Ui.Dropdown(rows, _ => { }), 612f, y, 300f, height);
         Preview.OnItems(choice, index =>
         {
@@ -230,8 +262,13 @@ internal static class Window
         {
             var unit = units[choice.value];
             lastUnit[set.name] = unit.jsonKey;
-            saved.Cargo.Add(unit.jsonKey);
-            Edited();
+            var side = Factions.Side(unit.jsonKey);
+            ConfirmOtherSideGoes(side, "Adding " + unit.unitName, () =>
+            {
+                foreach (var mount in editing.Mounts) mount.Cargo.RemoveAll(k => !Game.Suits(Factions.Side(k), side));
+                saved.Cargo.Add(unit.jsonKey);
+                Edited();
+            });
         }), 918f, y, 80f, height);
         add.interactable = units.Count > 0;
         var clear = Ui.Place(Ui.Button(rows, "Clear", () =>

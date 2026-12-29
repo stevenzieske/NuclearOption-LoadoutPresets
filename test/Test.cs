@@ -111,6 +111,34 @@ Check(Setup("SAMTrailer1", null, 40) == "HLT-R,SAMTrailer1", "fire control is le
 Check(Setup("SAMTurret1", null, 10, 10) == "RadarContainer1 | SAMTurret1", "bays share a battery");
 Check(Setup("RadarContainer1", null, 10) == null, "radar alone is no setup");
 
+// Names carry the faction of their cargo; the other faction gets a copy under the same name.
+Check(Factions.Side("AFV8_APC") == "BDF" && Factions.Side("Truck2-R") == "PALA" && Factions.Side("HLT-R") == null, "who has what");
+Check(Factions.Swap("AFV8_APC", "PALA") == "Linebreaker_APC" && Factions.Swap("Linebreaker_SAM", "BDF") == "AFV8_SAM", "vehicles swap both ways");
+Check(Factions.Swap("Truck2-R", "BDF") == "HLT-R" && Factions.Swap("HLT-R", "PALA") == "HLT-R" && Factions.Swap("LCV45", "PALA") == "LCV45", "shared units stay");
+Check(Factions.Bare("[BDF] [PALA] Air") == "Air" && Factions.Bare("[x] Air") == "[x] Air" && Factions.Named("Air", "PALA") == "[PALA] Air", "prefixes");
+var both = Load("both", "AFV8_SAM");
+Check(!Factions.Mixed(both), "one faction's vehicle is not mixed");
+both.Mounts[0].Cargo.Add("Truck2-R");
+Check(Factions.Mixed(both), "both factions' are");
+var named = new AircraftPresets();
+var sam = Load("[PALA] site", "AFV8_SAM");
+Check(named.Add(sam) == null && sam.Name == "[BDF] site", "the prefix comes from the cargo, not from typing");
+var copy = Load("site", "Linebreaker_SAM");
+Check(named.Add(copy) == null && copy.Name == "[PALA] site", "both factions can use a name");
+Check(named.Twin(sam) == copy && named.Twin(copy) == sam, "they are each other's twin");
+Check(named.Rename(sam.Name, "[PALA] base") == null && sam.Name == "[BDF] base" && named.Twin(sam) == null, "rename keeps the prefix");
+sam.Mounts[0].Cargo[0] = "HLT-R";
+named.Retag(sam);
+Check(sam.Name == "base", "no faction vehicle, no prefix");
+sam.Mounts[0].Cargo[0] = "Truck2-R";
+named.Retag(sam);
+Check(sam.Name == "[PALA] base", "and it comes back");
+Check(named.Add(Load(new string('x', 32), "AFV8_SAM")) == null, "the prefix does not count against the length");
+var long2 = named.UniqueName(Factions.Named(new string('x', 32), "BDF"));
+Check(Factions.Bare(long2).Length <= 32 && long2.StartsWith("[BDF] ") && named.Find(long2) == null, "unique names stay short behind a prefix");
+File.WriteAllText(path, "{\"aircraft\":{\"jet\":{\"presets\":[{\"name\":\"old\",\"mounts\":[{\"cargo\":[\"HLT-M\"]}]}]}}}");
+Check(Store.Load(path, out warning).For("jet").Find("[BDF] old") != null, "saved presets get their prefix on load");
+
 File.WriteAllText(path, "{ not json");
 var broken = Store.Load(path, out warning);
 Check(warning != null && broken.Aircraft.Count == 0 && File.ReadAllText(path + ".broken") == "{ not json", "broken file is kept aside");

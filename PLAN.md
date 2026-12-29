@@ -27,7 +27,7 @@ Written atomically (temp file + replace). A broken file is kept aside as `.broke
 - Starred preset: Harmony prefix on `LoadoutSelector.LoadDefaults`; if the session has no customization for the aircraft yet, insert the vetted preset. So it applies on the first selection per session.
 - Save current: `LoadoutSelector.GenerateLoadoutFromDropdowns()` plus fuel slider and livery label.
 - Radar: the preset picked in the list, else the aircraft, says whether it should be on. When a new local aircraft appears, or a radar pod attaches to it, wait for `LocalSim` and a second, skip if `radar` is null, and call `CmdToggleRadar()` once if it is on and should be off.
-- A preset's faction is derived from its cargo: vehicles only one side stocks in the built-in missions (list in `Game.cs`). Stars are per faction.
+- A preset's faction is derived from its cargo: vehicles only one side stocks in the built-in missions (list and equivalents in `Factions.cs`). The prefix is part of the saved name. Stars are per faction.
 - `AircraftSelectionMenu.ReturnToMap` is skipped for Escape or Pause while the name field has focus.
 - Main menu: aircraft from `Encyclopedia.i.aircraft` without the disabled ones, hardpoints from `definition.unitPrefab`'s `WeaponManager`, options from `WeaponChecker.GetAvailableWeaponsNonAlloc(null, set, null, null, ...)`.
 

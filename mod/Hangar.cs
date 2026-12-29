@@ -51,7 +51,7 @@ internal static class Hangar
         if (aircraft == null || GameManager.aircraftCustomization.ContainsKey(aircraft.definition)) return;
         var key = aircraft.definition.jsonKey;
         var plane = Plugin.Store.For(key);
-        var starred = plane.Starred(Side(__instance), Game.Side);
+        var starred = plane.Starred(Side(__instance), Factions.Side);
         if (starred == null)
         {
             PresetBar.Selected.Remove(key);
@@ -70,8 +70,7 @@ internal static class Hangar
         var menu = __instance.GetComponentInParent<AircraftSelectionMenu>();
         if (menu == null) return;
         if (group == null || selector != __instance) Build(menu, __instance);
-        // A mission with unlimited supply offers both sides' vehicles.
-        bar.Faction = AirbaseOf(__instance).CurrentHQ.ignoreCargoSupply ? null : Side(__instance);
+        bar.Faction = Side(__instance);
         bar.Show(AircraftOf(__instance).definition.jsonKey);
         bar.Say(pending ?? "");
         pending = null;
@@ -98,6 +97,7 @@ internal static class Hangar
             Mounts = Game.FromLoadout(selector.GenerateLoadoutFromDropdowns()),
         };
         bar.Picked = Apply;
+        bar.Host = menu.transform;
     }
 
     private static string Label(TMP_Dropdown dropdown) =>

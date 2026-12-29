@@ -44,17 +44,6 @@ public class Preset
         Math.Abs(Fuel - now.Fuel) > 0.005f || Livery != null && Livery != now.Livery || !SameMounts(now.Mounts);
 }
 
-/// <summary>A preset is a faction's own when its cargo holds something only that faction has.</summary>
-public static class Factions
-{
-    /// <param name="only">The one faction that has this unit, or null.</param>
-    public static string Of(IEnumerable<string> cargo, Func<string, string> only)
-    {
-        var sides = cargo.Select(only).Where(side => side != null).Distinct().Take(2).ToList();
-        return sides.Count == 1 ? sides[0] : null;
-    }
-}
-
 public class AircraftPresets
 {
     public const int MaxName = 32;
@@ -95,16 +84,49 @@ public class AircraftPresets
 
     private string Problem(string name, Preset self)
     {
-        if (name.Length == 0) return "The name is empty.";
-        if (name.Length > MaxName) return "The name is longer than " + MaxName + " characters.";
+        var bare = Factions.Bare(name);
+        if (bare.Length == 0) return "The name is empty.";
+        if (bare.Length > MaxName) return "The name is longer than " + MaxName + " characters.";
         var taken = Find(name);
         return taken != null && taken != self ? "There is already a preset with that name." : null;
+    }
+
+    /// <summary>The typed name with the prefix the preset's cargo asks for.</summary>
+    private static string Tagged(string name, Preset preset)
+    {
+        var bare = Factions.Bare(Clean(name));
+        return bare.Length == 0 ? "" : Factions.Named(bare, Factions.Side(preset));
+    }
+
+    /// <summary>Brings the prefix in line with the cargo. A number is added where the name is taken.</summary>
+    public void Retag(Preset preset)
+    {
+        var wanted = Tagged(preset.Name, preset);
+        if (wanted.Length == 0 || wanted == preset.Name) return;
+        preset.Name = "";
+        preset.Name = UniqueName(wanted);
+    }
+
+    /// <summary>After the cargo changed: the prefix and the stars follow it.</summary>
+    public void Refile(Preset preset)
+    {
+        Retag(preset);
+        KeepOneStar(preset, Factions.Side);
+    }
+
+    /// <summary>The same preset for the other faction: same name, not the same prefix.</summary>
+    public Preset Twin(Preset preset)
+    {
+        var side = Factions.Side(preset);
+        if (side == null) return null;
+        var same = Presets.Where(p => p != preset && string.Equals(Factions.Bare(p.Name), Factions.Bare(preset.Name), StringComparison.OrdinalIgnoreCase)).ToList();
+        return same.FirstOrDefault(p => Factions.Side(p) == Factions.Other(side)) ?? same.FirstOrDefault(p => Factions.Side(p) == null);
     }
 
     /// <returns>null, or why it was not added.</returns>
     public string Add(Preset preset)
     {
-        var name = Clean(preset.Name);
+        var name = Tagged(preset.Name, preset);
         var problem = Problem(name, null);
         if (problem != null) return problem;
         preset.Name = name;
@@ -116,7 +138,7 @@ public class AircraftPresets
     {
         var preset = Find(from);
         if (preset == null) return "No such preset.";
-        var name = Clean(to);
+        var name = Tagged(to, preset);
         var problem = Problem(name, preset);
         if (problem != null) return problem;
         preset.Name = name;
@@ -134,7 +156,9 @@ public class AircraftPresets
         for (var n = 2; Find(name) != null; n++)
         {
             var suffix = " " + n;
-            name = wanted.Substring(0, Math.Min(wanted.Length, MaxName - suffix.Length)) + suffix;
+            // The prefix does not count against the length.
+            var room = MaxName + wanted.Length - Factions.Bare(wanted).Length - suffix.Length;
+            name = wanted.Substring(0, Math.Min(wanted.Length, room)) + suffix;
         }
         return name;
     }
@@ -192,6 +216,7 @@ public class Store
             }
             if (plane.Find(plane.OldDefault) is { } starred) starred.Star = true;
             plane.OldDefault = null;
+            foreach (var preset in plane.Presets) plane.Retag(preset);
         }
     }
 
