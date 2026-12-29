@@ -6,6 +6,7 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 ### Added
 
 - Faction marks on cargo vehicles; presets and the default star follow the faction.
+- A button in the preview that loads a working air defense setup as far as it fits.
 - 3D preview with description for weapons and cargo units in the preset window.
 - Named loadout presets per aircraft, with custom cargo, fuel and livery, in the aircraft selection screen and in a main menu window, which shows each cargo bay's weight and layout.
 - Default radar setting per aircraft, with an override per preset.

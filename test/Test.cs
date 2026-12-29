@@ -95,6 +95,22 @@ Check(blue.Star && !red.Star, "a preset that changed sides takes over that side'
 File.WriteAllText(path, "{\"aircraft\":{\"jet\":{\"default\":\"A\",\"presets\":[{\"name\":\"a\"}]}}}");
 Check(Store.Load(path, out warning).For("jet").Find("a").Star, "a star saved by name is taken over");
 
+// Battery setups: radar and launcher first, then fire control, then launchers while there is room.
+var weight = new Dictionary<string, int> { ["HLT-R"] = 20, ["Truck2-R"] = 20, ["HLT-FC"] = 20, ["Truck2-FC"] = 20, ["SAMTrailer1"] = 18, ["Truck2-RSAM"] = 18, ["RadarContainer1"] = 6, ["SAMTurret1"] = 6 };
+string SideOf(string unit) => unit == "Truck2-R" || unit == "Truck2-FC" ? "PALA" : unit == "HLT-FC" ? "BDF" : null;
+string Setup(string opened, string side, params int[] limits)
+{
+    var bays = Battery.Of(opened).Fill(opened, side, SideOf, limits.Length, (bay, held, unit) => held.Sum(k => weight[k]) + weight[unit] <= limits[bay]);
+    return bays == null ? null : string.Join(" | ", bays.Select(b => string.Join(",", b)));
+}
+Check(Battery.Of("MBT") == null, "a tank is no part of a battery");
+Check(Setup("Truck2-R", "PALA", 100) == "Truck2-R,SAMTrailer1,Truck2-FC,SAMTrailer1,SAMTrailer1", "a full long range battery");
+Check(Setup("Truck2-RSAM", null, 60) == "HLT-R,Truck2-RSAM,HLT-FC", "the opened launcher is the one used");
+Check(Setup("HLT-R", "PALA", 60) == "HLT-R,SAMTrailer1,Truck2-FC", "partners follow the preset's side");
+Check(Setup("SAMTrailer1", null, 40) == "HLT-R,SAMTrailer1", "fire control is left out when it does not fit");
+Check(Setup("SAMTurret1", null, 10, 10) == "RadarContainer1 | SAMTurret1", "bays share a battery");
+Check(Setup("RadarContainer1", null, 10) == null, "radar alone is no setup");
+
 File.WriteAllText(path, "{ not json");
 var broken = Store.Load(path, out warning);
 Check(warning != null && broken.Aircraft.Count == 0 && File.ReadAllText(path + ".broken") == "{ not json", "broken file is kept aside");

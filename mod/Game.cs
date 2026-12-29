@@ -51,31 +51,16 @@ internal static class Game
 
     public static string MarkedName(string unit) => Tagged(CargoName(unit), unit);
 
-    // Who needs whom, as the game's own descriptions tell it. Each group is a choice of one.
-    private static readonly string[] Radars = { "HLT-R", "Truck2-R" }, Command = { "HLT-FC", "Truck2-FC" },
-        LongRange = { "SAMTrailer1", "Truck2-RSAM" };
-    private static readonly Dictionary<string, string[][]> Partners = new Dictionary<string, string[][]>
-    {
-        ["SAMTurret1"] = new[] { new[] { "RadarContainer1" } },
-        ["RadarContainer1"] = new[] { new[] { "SAMTurret1" } },
-        ["SAMTrailer1"] = new[] { Radars, Command },
-        ["Truck2-RSAM"] = new[] { Radars, Command },
-        ["HLT-R"] = new[] { LongRange, Command },
-        ["Truck2-R"] = new[] { LongRange, Command },
-        ["HLT-FC"] = new[] { Radars, LongRange },
-        ["Truck2-FC"] = new[] { Radars, LongRange },
-    };
-
     /// <summary>The game's description, then whether it can be dropped and what belongs with it.</summary>
     public static string About(UnitDefinition unit)
     {
         var text = unit.description;
         if (unit.IsAirdroppable) text += "\n\nCan be airdropped (^).";
-        if (Partners.TryGetValue(unit.jsonKey, out var groups))
+        if (Battery.Of(unit.jsonKey) is { } battery)
         {
             // Only partners this unit's side can have; a shared unit lists both sides', marked.
             text += "\n\nRecommended with:";
-            foreach (var group in groups)
+            foreach (var group in battery.Roles.Where(role => !role.Contains(unit.jsonKey)))
                 text += "\n- " + string.Join(" or ", group.Where(p => Suits(Side(p), Side(unit.jsonKey)))
                     .Select(p => Tagged(UnitName(p), p)));
         }

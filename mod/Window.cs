@@ -1,3 +1,4 @@
+using Action = System.Action;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
@@ -152,8 +153,32 @@ internal static class Window
         Bays(sets);
     }
 
-    private static void ShowUnit(UnitDefinition unit) =>
-        Preview.Show(root.transform, unit.unitName, Game.About(unit), unit.unitPrefab);
+    private static void ShowUnit(UnitDefinition unit)
+    {
+        var about = Game.About(unit);
+        string action = null;
+        Action act = null;
+        if (Battery.Of(unit.jsonKey) is { } battery)
+        {
+            // Spread over every custom cargo bay: a small one holds only a part.
+            var sets = Game.Sets(plane);
+            var bays = Enumerable.Range(0, sets.Length).Where(i => Game.HasCargo(Game.Mount(editing.Mounts[i].Mount))).ToList();
+            var setup = battery.Fill(unit.jsonKey, Game.Side(unit.jsonKey) ?? Game.Side(editing), Game.Side, bays.Count,
+                (bay, held, key) => Game.Loadable(sets[bays[bay]], held).Any(u => u.jsonKey == key));
+            action = setup == null ? "Setup does not fit" : "Replace cargo with setup";
+            if (setup != null)
+            {
+                about += "\n\nSetup: " + string.Join(", ", setup.SelectMany(held => held).GroupBy(k => k)
+                    .Select(g => g.Count() + "x " + Game.UnitName(g.Key)));
+                act = () =>
+                {
+                    for (var i = 0; i < bays.Count; i++) editing.Mounts[bays[i]].Cargo = setup[i];
+                    Edited();
+                };
+            }
+        }
+        Preview.Show(root.transform, unit.unitName, about, unit.unitPrefab, action, act);
+    }
 
     private static void HardpointRow(HardpointSet set, PresetMount saved, Loadout loadout, float y, float height)
     {
@@ -249,7 +274,10 @@ internal static class Window
                 var (width, height) = (at.width * scale - 2f, at.height * scale - 2f);
                 var box = Frame(bay, (at.x + shift.x) * scale + 1f, (size.z - at.yMax - shift.y) * scale + 1f, width, height);
                 if (unit.width > 1.5f && unit.length > 2f)
-                    Ui.Place(Ui.Label(box, unit.code, TextAlignmentOptions.Center), 0f, 0f, width, height);
+                {
+                    var code = Ui.Place(Ui.Label(box, unit.code, TextAlignmentOptions.Center), 0f, 0f, width, height);
+                    Ui.Shrink(code);
+                }
             }
 
             var y = Line * 2f + Picture + 18f;
