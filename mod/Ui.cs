@@ -145,16 +145,19 @@ internal static class Ui
         if (copy.captionText != null) copy.captionText.font = font;
         if (copy.itemText != null) copy.itemText.font = font;
         // Long weapon names shrink to stay on one line.
-        if (copy.captionText is { } caption)
-        {
-            caption.fontSizeMax = caption.fontSize;
-            caption.fontSizeMin = 9f;
-            caption.enableAutoSizing = true;
-            caption.textWrappingMode = TextWrappingModes.NoWrap;
-        }
+        if (copy.captionText != null) Shrink(copy.captionText);
         copy.interactable = true;
         copy.onValueChanged.AddListener(index => changed(index));
         return copy;
+    }
+
+    /// <summary>Text that gets smaller instead of taking a second line.</summary>
+    public static void Shrink(TMP_Text text)
+    {
+        text.fontSizeMax = text.fontSize;
+        text.fontSizeMin = 9f;
+        text.enableAutoSizing = true;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
     public static TMP_InputField Input(Transform parent, string placeholder)

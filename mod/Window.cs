@@ -113,7 +113,11 @@ internal static class Window
     /// <summary>A change to a saved preset is kept at once; a draft waits for "Save new".</summary>
     private static void Edited()
     {
-        if (bar.Current == editing) Plugin.Save();
+        if (bar.Current == editing)
+        {
+            bar.Plane.KeepOneStar(editing, Game.Side);
+            Plugin.Save();
+        }
         // Not now: this runs inside an event of one of the widgets being replaced.
         redraw = true;
     }
@@ -148,6 +152,9 @@ internal static class Window
         Bays(sets);
     }
 
+    private static void ShowUnit(UnitDefinition unit) =>
+        Preview.Show(root.transform, unit.unitName, Game.About(unit), unit.unitPrefab);
+
     private static void HardpointRow(HardpointSet set, PresetMount saved, Loadout loadout, float y, float height)
     {
         Ui.Place(Ui.Label(rows, set.name), 0f, y, 240f, height);
@@ -161,6 +168,15 @@ internal static class Window
             saved.Cargo.Clear();
             Edited();
         }), 246f, y, 360f, height);
+        Preview.OnItems(pick, index =>
+        {
+            // Not for "Empty", and not for custom cargo, which is a container for the units beside it.
+            var entry = index > 0 ? options[index - 1] : null;
+            if (entry == null || entry.Cargo) return null;
+            return () => Preview.Show(root.transform, entry.mountName,
+                entry.info != null && !string.IsNullOrEmpty(entry.info.description) ? entry.info.description : entry.description,
+                entry.prefab);
+        });
         pick.AddOptions(new[] { "Empty" }.Concat(options.Select(o => o.mountName)).ToList());
         pick.SetValueWithoutNotify(options.IndexOf(mount) + 1);
         pick.RefreshShownValue();
@@ -171,9 +187,17 @@ internal static class Window
         }
         if (!Game.HasCargo(mount)) return;
 
-        var units = Game.Loadable(set, saved.Cargo);
+        // Once the preset holds one side's vehicle, the other side's are no longer offered.
+        var side = Game.Side(editing);
+        var units = Game.Loadable(set, saved.Cargo).Where(u => Game.Suits(Game.Side(u.jsonKey), side)).ToList();
         var choice = Ui.Place(Ui.Dropdown(rows, _ => { }), 612f, y, 300f, height);
-        choice.AddOptions(units.Count > 0 ? units.Select(u => Game.CargoName(u.jsonKey)).ToList() : new List<string> { "(full)" });
+        Preview.OnItems(choice, index =>
+        {
+            if (index >= units.Count) return null;
+            var unit = units[index];
+            return () => ShowUnit(unit);
+        });
+        choice.AddOptions(units.Count > 0 ? units.Select(u => Game.MarkedName(u.jsonKey)).ToList() : new List<string> { "(full)" });
         choice.interactable = units.Count > 0;
         if (lastUnit.TryGetValue(set.name, out var last))
             choice.SetValueWithoutNotify(Mathf.Max(0, units.FindIndex(u => u.jsonKey == last)));
@@ -233,8 +257,12 @@ internal static class Window
             {
                 if (y + Item > Height - Top - 8f) break;
                 Ui.Place(Ui.Label(rows, group.Count() + "x", TextAlignmentOptions.MidlineRight), x, y, 36f, Line);
-                Ui.Place(Ui.Label(rows, Game.CargoName(group.Key)), x + 44f, y, wide - 80f, Line);
+                Ui.Place(Ui.Label(rows, Game.MarkedName(group.Key)), x + 44f, y, wide - 114f, Line);
                 var key = group.Key;
+                // The list is the only way to look at a unit once the bay is full.
+                if (Encyclopedia.Lookup.TryGetValue(key, out var held))
+                    Ui.Place(Ui.Button(rows, "?", () => ShowUnit(held)),
+                        x + wide - 64f, y - 1f, 30f, Line + 2f);
                 Ui.Place(Ui.Button(rows, "-", () =>
                 {
                     cargo.RemoveAt(cargo.LastIndexOf(key));

@@ -31,6 +31,57 @@ internal static class Game
     public static string CargoName(string key) =>
         Encyclopedia.Lookup.TryGetValue(key, out var unit) && unit.IsAirdroppable ? "^" + unit.unitName : UnitName(key);
 
+    // Vehicles that only one side stocks in the game's built-in missions. Anything else counts as shared.
+    private static readonly string[] OnlyBdf = { "AFV8_APC", "AFV8_IFV", "AFV8_SAM", "HLT-FC", "HLT-FT", "HLT-M", "HLT-MART" };
+    private static readonly string[] OnlyPala =
+    {
+        "Linebreaker_APC", "Linebreaker_IFV", "Linebreaker_SAM",
+        "Truck2-FC", "Truck2-FT", "Truck2-M", "Truck2-MLRS", "Truck2-MRAP", "Truck2-R",
+    };
+
+    /// <summary>The faction tag of a unit only one side has, else null.</summary>
+    public static string Side(string unit) => OnlyBdf.Contains(unit) ? "BDF" : OnlyPala.Contains(unit) ? "PALA" : null;
+
+    public static string Side(Preset preset) => Factions.Of(preset.Mounts.SelectMany(m => m.Cargo), Side);
+
+    /// <summary>Whether this belongs on a side; null for "any side" on either end.</summary>
+    public static bool Suits(string own, string side) => own == null || side == null || own == side;
+
+    private static string Tagged(string name, string unit) => Side(unit) is { } side ? name + " [" + side + "]" : name;
+
+    public static string MarkedName(string unit) => Tagged(CargoName(unit), unit);
+
+    // Who needs whom, as the game's own descriptions tell it. Each group is a choice of one.
+    private static readonly string[] Radars = { "HLT-R", "Truck2-R" }, Command = { "HLT-FC", "Truck2-FC" },
+        LongRange = { "SAMTrailer1", "Truck2-RSAM" };
+    private static readonly Dictionary<string, string[][]> Partners = new Dictionary<string, string[][]>
+    {
+        ["SAMTurret1"] = new[] { new[] { "RadarContainer1" } },
+        ["RadarContainer1"] = new[] { new[] { "SAMTurret1" } },
+        ["SAMTrailer1"] = new[] { Radars, Command },
+        ["Truck2-RSAM"] = new[] { Radars, Command },
+        ["HLT-R"] = new[] { LongRange, Command },
+        ["Truck2-R"] = new[] { LongRange, Command },
+        ["HLT-FC"] = new[] { Radars, LongRange },
+        ["Truck2-FC"] = new[] { Radars, LongRange },
+    };
+
+    /// <summary>The game's description, then whether it can be dropped and what belongs with it.</summary>
+    public static string About(UnitDefinition unit)
+    {
+        var text = unit.description;
+        if (unit.IsAirdroppable) text += "\n\nCan be airdropped (^).";
+        if (Partners.TryGetValue(unit.jsonKey, out var groups))
+        {
+            // Only partners this unit's side can have; a shared unit lists both sides', marked.
+            text += "\n\nRecommended with:";
+            foreach (var group in groups)
+                text += "\n- " + string.Join(" or ", group.Where(p => Suits(Side(p), Side(unit.jsonKey)))
+                    .Select(p => Tagged(UnitName(p), p)));
+        }
+        return text;
+    }
+
     public static List<PresetMount> FromLoadout(Loadout loadout) => loadout.mounts.Select(m => new PresetMount
     {
         Mount = m.WeaponMount != null ? m.WeaponMount.jsonKey : null,

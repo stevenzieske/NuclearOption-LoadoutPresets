@@ -20,6 +20,8 @@ public class Preset
     [JsonProperty("name")] public string Name;
     /// <summary>null follows the aircraft's setting.</summary>
     [JsonProperty("radarOn")] public bool? RadarOn;
+    /// <summary>Loaded first, on the side this preset belongs to.</summary>
+    [JsonProperty("star")] public bool Star;
     [JsonProperty("fuel")] public float Fuel = 1f;
     [JsonProperty("livery")] public string Livery;
     [JsonProperty("mounts")] public List<PresetMount> Mounts = new List<PresetMount>();
@@ -42,16 +44,49 @@ public class Preset
         Math.Abs(Fuel - now.Fuel) > 0.005f || Livery != null && Livery != now.Livery || !SameMounts(now.Mounts);
 }
 
+/// <summary>A preset is a faction's own when its cargo holds something only that faction has.</summary>
+public static class Factions
+{
+    /// <param name="only">The one faction that has this unit, or null.</param>
+    public static string Of(IEnumerable<string> cargo, Func<string, string> only)
+    {
+        var sides = cargo.Select(only).Where(side => side != null).Distinct().Take(2).ToList();
+        return sides.Count == 1 ? sides[0] : null;
+    }
+}
+
 public class AircraftPresets
 {
     public const int MaxName = 32;
 
     [JsonProperty("radarOn")] public bool RadarOn = true;
-    /// <summary>Name of the starred preset, or null.</summary>
-    [JsonProperty("default")] public string Default;
+    /// <summary>How older files named the starred preset. Read, then moved to Preset.Star.</summary>
+    [JsonProperty("default", NullValueHandling = NullValueHandling.Ignore)] public string OldDefault;
     [JsonProperty("presets")] public List<Preset> Presets = new List<Preset>();
 
     public Preset Find(string name) => Presets.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The preset to load first on this side, or null. A side's own wins over one for both.</summary>
+    public Preset Starred(string faction, Func<Preset, string> factionOf) =>
+        Presets.FirstOrDefault(p => p.Star && faction != null && factionOf(p) == faction)
+        ?? Presets.FirstOrDefault(p => p.Star && factionOf(p) == null);
+
+    /// <summary>After the preset's cargo changed: it may now share its side with another starred one.</summary>
+    public void KeepOneStar(Preset preset, Func<Preset, string> factionOf)
+    {
+        if (!preset.Star) return;
+        var side = factionOf(preset);
+        foreach (var other in Presets.Where(p => p != preset && factionOf(p) == side)) other.Star = false;
+    }
+
+    /// <summary>One star per side; a preset for both sides replaces them all.</summary>
+    public void ToggleStar(Preset preset, Func<Preset, string> factionOf)
+    {
+        var on = !preset.Star;
+        var side = factionOf(preset);
+        if (on) foreach (var other in Presets.Where(p => side == null || factionOf(p) == side)) other.Star = false;
+        preset.Star = on;
+    }
 
     public bool RadarFor(Preset preset) => preset?.RadarOn ?? RadarOn;
 
@@ -84,17 +119,13 @@ public class AircraftPresets
         var name = Clean(to);
         var problem = Problem(name, preset);
         if (problem != null) return problem;
-        if (Find(Default) == preset) Default = name;
         preset.Name = name;
         return null;
     }
 
     public void Delete(string name)
     {
-        var preset = Find(name);
-        if (preset == null) return;
-        if (Find(Default) == preset) Default = null;
-        Presets.Remove(preset);
+        Presets.Remove(Find(name));
     }
 
     public string UniqueName(string wanted)
@@ -159,6 +190,8 @@ public class Store
                     mount.Cargo ??= new List<string>();
                 }
             }
+            if (plane.Find(plane.OldDefault) is { } starred) starred.Star = true;
+            plane.OldDefault = null;
         }
     }
 

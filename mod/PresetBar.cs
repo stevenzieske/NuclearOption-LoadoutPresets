@@ -27,7 +27,12 @@ internal class PresetBar
     /// <summary>After every change to the presets or to which one is picked.</summary>
     public Action Refreshed;
 
+    /// <summary>The side whose presets the list offers, null for all of them.</summary>
+    public string Faction;
+
     public bool Typing => name.isFocused;
+
+    private List<Preset> listed;
 
     public AircraftPresets Plane => Plugin.Store.For(aircraft);
 
@@ -99,13 +104,15 @@ internal class PresetBar
         var current = Current;
         list.ClearOptions();
         list.options.Add(new TMP_Dropdown.OptionData("(no preset)"));
-        list.options.AddRange(plane.Presets.Select(p => new TMP_Dropdown.OptionData(p.Name)));
-        list.SetValueWithoutNotify(current == null ? 0 : plane.Presets.IndexOf(current) + 1);
+        // The picked one stays listed, also when it just got the other side's cargo.
+        listed = plane.Presets.Where(p => p == current || Game.Suits(Game.Side(p), Faction)).ToList();
+        list.options.AddRange(listed.Select(p => new TMP_Dropdown.OptionData(p.Name)));
+        list.SetValueWithoutNotify(current == null ? 0 : listed.IndexOf(current) + 1);
         list.RefreshShownValue();
         var has = current != null;
         rename.interactable = delete.interactable = star.interactable = presetRadar.interactable = has;
         if (overwrite != null) overwrite.interactable = load.interactable = has;
-        Ui.SetLabel(star, "Load by default: " + (has && plane.Find(plane.Default) == current ? "Yes" : "No"));
+        Ui.SetLabel(star, "Load by default: " + (has && current.Star ? "Yes" : "No"));
         Ui.SetLabel(radar, "Aircraft radar: " + (plane.RadarOn ? "On" : "Off"));
         Refreshed?.Invoke();
         Ui.SetLabel(presetRadar, "Preset radar: " + (current?.RadarOn == null ? "Auto" : current.RadarOn.Value ? "On" : "Off"));
@@ -114,7 +121,7 @@ internal class PresetBar
     private void Pick(int index)
     {
         if (index == 0) Selected.Remove(aircraft);
-        else Selected[aircraft] = Plane.Presets[index - 1].Name;
+        else Selected[aircraft] = listed[index - 1].Name;
         var current = Current;
         name.SetTextWithoutNotify(current?.Name ?? "");
         Say("");
@@ -145,6 +152,7 @@ internal class PresetBar
         current.Fuel = now.Fuel;
         current.Livery = now.Livery;
         current.Mounts = now.Mounts;
+        Plane.KeepOneStar(current, Game.Side);
         Changed("Saved \"" + current.Name + "\".");
     }
 
@@ -190,7 +198,7 @@ internal class PresetBar
     {
         var current = Current;
         if (current == null) return;
-        Plane.Default = Plane.Find(Plane.Default) == current ? null : current.Name;
+        Plane.ToggleStar(current, Game.Side);
         Changed("");
     }
 

@@ -5,7 +5,7 @@ A [BepInEx 5](https://github.com/BepInEx/BepInEx) mod for [Nuclear Option](https
 Unofficial community modification, not affiliated with Shockfront Studios. **In development**, see [PLAN.md](PLAN.md).
 
 ## Use
-- **Main menu:** "Loadout Presets" edits presets per aircraft: weapons, custom cargo, fuel, livery, radar. "-" beside a loaded unit takes one off.
+- **Main menu:** "Loadout Presets" edits presets per aircraft: weapons, custom cargo, fuel, livery, radar. "-" beside a loaded unit takes one off. Vehicles only one faction has are marked [BDF] or [PALA]; a preset that holds one is offered on that side only, with its own "Load by default" star. "?" beside a name, in the lists and on loaded cargo, shows that weapon or unit as a turning 3D model with the game's description, whether it can be airdropped and, for parts of an air defense battery, what to deploy with them.
 - **Aircraft selection:** the bar above the weapons loads a preset, saves the current loadout as one, renames and deletes. A `*` behind the name means the loadout differs from what is saved.
 - **Radar:** "Aircraft radar" is the default for that aircraft; "Preset radar" can override it. "Load by default" loads the preset the first time you pick the aircraft in a mission.
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using LoadoutPresets;
 
 var failed = 0;
@@ -25,8 +26,8 @@ Check(plane.Add(Make("<size=900>")) == null && plane.Find("size=900") != null, "
 Check(plane.UniqueName("Air") == "Air 2", "unique name");
 Check(plane.UniqueName(new string('x', 32)).Length <= 32, "unique name stays short");
 
-plane.Default = "Air";
-Check(plane.Rename("air", "Strike") == null && plane.Default == "Strike", "rename keeps the star");
+plane.ToggleStar(plane.Find("air"), _ => null);
+Check(plane.Rename("air", "Strike") == null && plane.Find("strike").Star, "rename keeps the star");
 Check(plane.Rename("Strike", "strike") == null, "rename may change case");
 Check(plane.Rename("strike", "size=900") != null, "rename onto another refused");
 
@@ -56,10 +57,43 @@ strike.Livery = null;
 store.Save(path);
 store.Save(path);
 var again = Store.Load(path, out warning).For("jet");
-Check(warning == null && again.Default == "strike" && !again.RadarOn && again.Find("strike").SameMounts(strike.Mounts), "round trip");
+Check(warning == null && again.Find("strike").Star && !again.RadarOn && again.Find("strike").SameMounts(strike.Mounts), "round trip");
 
 plane.Delete("STRIKE");
-Check(plane.Find("strike") == null && plane.Default == null, "delete removes the star");
+Check(plane.Find("strike") == null && plane.Starred(null, _ => null) == null, "delete removes the star");
+
+// Factions: what only one side has decides whose preset it is.
+string Only(string unit) => unit == "hlt" ? "BDF" : unit == "msv" ? "PALA" : null;
+Check(Factions.Of(new[] { "common" }, Only) == null, "shared units give no faction");
+Check(Factions.Of(new[] { "common", "hlt", "hlt" }, Only) == "BDF", "one side's unit gives its faction");
+Check(Factions.Of(new[] { "hlt", "msv" }, Only) == null, "a mix belongs to neither");
+
+var stars = new AircraftPresets();
+Preset Load(string name, string unit) => new Preset { Name = name, Mounts = new List<PresetMount> { new PresetMount { Mount = "pallet", Cargo = new List<string> { unit } } } };
+var blue = Load("blue", "hlt"); var red = Load("red", "msv"); var any = Load("any", "common");
+stars.Add(blue); stars.Add(red); stars.Add(any);
+string Side(Preset preset) => Factions.Of(preset.Mounts.SelectMany(m => m.Cargo), Only);
+stars.ToggleStar(blue, Side);
+stars.ToggleStar(red, Side);
+Check(stars.Starred("BDF", Side) == blue && stars.Starred("PALA", Side) == red, "one star per faction");
+stars.ToggleStar(any, Side);
+Check(stars.Starred("BDF", Side) == any && !blue.Star && !red.Star, "a preset for both sides replaces both stars");
+stars.ToggleStar(blue, Side);
+Check(stars.Starred("BDF", Side) == blue && stars.Starred("PALA", Side) == any, "a side's star wins over the common one");
+stars.ToggleStar(blue, Side);
+Check(!blue.Star && stars.Starred("BDF", Side) == any, "toggle off");
+stars.ToggleStar(any, Side);
+stars.ToggleStar(blue, Side);
+blue.Mounts[0].Cargo[0] = "msv";
+Check(stars.Starred("BDF", Side) == null && stars.Starred("PALA", Side) == blue, "the star follows the cargo to the other side");
+
+// Blue's star is on PALA now; starring it beside an older PALA star must not leave two.
+red.Star = true;
+stars.KeepOneStar(blue, Side);
+Check(blue.Star && !red.Star, "a preset that changed sides takes over that side's star");
+
+File.WriteAllText(path, "{\"aircraft\":{\"jet\":{\"default\":\"A\",\"presets\":[{\"name\":\"a\"}]}}}");
+Check(Store.Load(path, out warning).For("jet").Find("a").Star, "a star saved by name is taken over");
 
 File.WriteAllText(path, "{ not json");
 var broken = Store.Load(path, out warning);
