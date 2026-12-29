@@ -45,6 +45,7 @@
 {"name":"[PALA] SAM Site","fuel":0.3,"mounts":[{"mount":"UnitCargo","cargo":["Truck2-R","Truck2-FC","Truck2-RSAM","Truck2-RSAM"]},{"mount":null},{"mount":null},{"mount":"JATO_F"},{"mount":"JATO_R"},{"mount":null},{"mount":null}]},
 {"name":"[BDF] Base Resupply","fuel":0.3,"mounts":[{"mount":"UnitCargo","cargo":["HLT-M","HLT-FT","MunitionsContainer1","MunitionsContainer1"]},{"mount":null},{"mount":null},{"mount":"JATO_F"},{"mount":"JATO_R"},{"mount":null},{"mount":null}]},
 {"name":"[PALA] Base Resupply","fuel":0.3,"mounts":[{"mount":"UnitCargo","cargo":["Truck2-M","Truck2-FT","MunitionsContainer1","MunitionsContainer1"]},{"mount":null},{"mount":null},{"mount":"JATO_F"},{"mount":"JATO_R"},{"mount":null},{"mount":null}]},
+{"name":"AWACS","fuel":0.8,"mounts":[{"mount":null},{"mount":"Capacitor_20MJ_CJ1"},{"mount":"Capacitor_20MJ_CJ1"},{"mount":"JATO_F"},{"mount":"JATO_R"},{"mount":"laser_CargoJet1"},{"mount":"Radar_CJ1"}],"radarOn":true},
 {"name":"Drone Carrier","fuel":0.4,"mounts":[{"mount":null},{"mount":"UCAV1_internal_A2A"},{"mount":"UCAV1_internal_A2G"},{"mount":"JATO_F"},{"mount":"JATO_R"},{"mount":"laser_CargoJet1"},{"mount":"Radar_CJ1"}]}]},"FastBomber1":{"presets":[
 {"name":"Stealth Strike","fuel":0.8,"mounts":[{"mount":"bomb_250_rotaryx10"},{"mount":"bomb_500_rotaryx6"},{"mount":null},{"mount":"JammingPod1"},{"mount":"AAM3_single_internal"}],"radarOn":false},
 {"name":"SEAD","fuel":0.8,"mounts":[{"mount":"ARM1_internalx4"},{"mount":"AShM3_internalx4_stack"},{"mount":null},{"mount":"JammingPod1"},{"mount":"AAM3_single_internal"}]},
