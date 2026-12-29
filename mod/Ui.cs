@@ -207,6 +207,17 @@ internal static class Ui
         return content;
     }
 
+    /// <summary>A clickable line of a scroll list. Plain, as the game's button art ignores the list's edges.</summary>
+    public static Button Row(Transform parent, string label, Action click)
+    {
+        var image = Panel(parent, "Row", new Color(0.32f, 0.35f, 0.37f));
+        var row = image.gameObject.AddComponent<Button>();
+        row.targetGraphic = image;
+        row.onClick.AddListener(() => click());
+        Fill(Label(image.transform, label), 12f);
+        return row;
+    }
+
     public static TMP_InputField Input(Transform parent, string placeholder)
     {
         var copy = Clone(input, parent);

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BepInEx;
-using TMPro;
 using UnityEngine;
 
 namespace LoadoutPresets;
@@ -147,12 +146,8 @@ internal static class Files
         foreach (var folder in folders.Take(Most))
         {
             var to = folder;
-            var row = Ui.Place(Ui.Button(rows, Path.GetFileName(folder) is { Length: > 0 } leaf ? leaf : folder, () => Go(to)),
+            Ui.Place(Ui.Row(rows, Path.GetFileName(folder) is { Length: > 0 } leaf ? leaf : folder, () => Go(to)),
                 0f, line, wide, Row - 4f);
-            var text = row.GetComponentInChildren<TMP_Text>(true);
-            text.richText = false;
-            text.alignment = TextAlignmentOptions.MidlineLeft;
-            Ui.Fill(text, 12f);
             line += Row;
         }
         // The preset files are shown, so the right folder is recognised, but not picked here.
