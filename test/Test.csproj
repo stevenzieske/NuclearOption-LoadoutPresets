@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests the parts of the mod that need no game. Newtonsoft.Json comes from the game install. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RollForward>Major</RollForward>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <GameDir Condition="'$(GameDir)' == '' And '$(OS)' == 'Windows_NT'">$(MSBuildProgramFiles32)\Steam\steamapps\common\Nuclear Option</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Nuclear Option</GameDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../mod/Store.cs" />
+    <Reference Include="$(GameDir)/NuclearOption_Data/Managed/Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>
