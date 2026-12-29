@@ -15,7 +15,7 @@ A [BepInEx 5](https://github.com/BepInEx/BepInEx) mod for [Nuclear Option](https
 > [!WARNING]
 > **Use this mod in single player only.** It is untested in multiplayer. The game's [license agreement](https://store.steampowered.com/eula/2168680_eula_0) forbids mods that change the game's memory or give an unfair advantage in multiplayer, and nobody has ruled on where this one stands. Using it online may cost you access to multiplayer.
 
-This project is an unofficial community modification and is not affiliated with, sponsored by, or endorsed by Shockfront Studios Pty Ltd. Original Nuclear Option assets, vehicle designs, audio, and code are Copyright Shockfront Studios Pty Ltd 2026. All rights reserved. Nuclear Option, the Nuclear Option logo, Shockfront Studios, the Shockfront Studios logo, and all associated logos, illustrations, images, names, vehicles, aircraft, locations, weapons, characters, and the distinctive likeness thereof, are either ® or ™, and/or © Shockfront Studios Pty Ltd, variably registered around the world. Developed and published by Shockfront Studios Pty Ltd. All other trademarks, logos, and copyrights are property of their respective owners.
+An unofficial fan mod, not affiliated with or endorsed by Shockfront Studios Pty Ltd. Nuclear Option and its assets are © and ™ Shockfront Studios Pty Ltd.
 
 ![The preset window: a C-75 preset with vehicles in its cargo bay, shown by weight and layout](docs/presets.webp)
 
