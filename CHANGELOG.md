@@ -12,3 +12,7 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 - 3D preview with description for weapons and cargo units in the preset window.
 - Named loadout presets per aircraft, with custom cargo, fuel and livery, in the aircraft selection screen and in a window, opened from there or the main menu, which shows each cargo bay's weight and layout.
 - Default radar setting per aircraft, with an override per preset.
+
+### Changed
+
+- README: a disclaimer says that this project has been developed using AI.

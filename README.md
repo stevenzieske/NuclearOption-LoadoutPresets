@@ -10,6 +10,8 @@ Edited in the main menu or before you spawn, with the game's own buttons and lis
 
 ---
 
+> **Disclaimer:** This project has been developed using AI.
+
 A [BepInEx 5](https://github.com/BepInEx/BepInEx) mod for [Nuclear Option](https://store.steampowered.com/app/2168680/). It saves your loadouts per aircraft, custom cargo included, and sets whether an aircraft starts with its radar on. In development, tried on Linux under Proton only.
 
 > [!WARNING]
