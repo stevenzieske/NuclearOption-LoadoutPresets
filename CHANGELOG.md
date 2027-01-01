@@ -3,6 +3,10 @@
 The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+
+- The **Loadout Presets** main menu button is now a row in a **Mods** window, shared with my other Nuclear Option mods, with an on/off switch for the mod.
+
 ### Added
 
 - Faction marks on cargo vehicles; presets get a [BDF] or [PALA] prefix and follow the faction, with copies for the other one on request.

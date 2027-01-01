@@ -4,7 +4,7 @@ A BepInEx 5 mod (C#, netstandard2.1) for Nuclear Option: named loadout presets p
 
 ## What the player gets
 1. Aircraft selection screen: preset dropdown, Apply on select, Save as preset, Rename, Delete, star (load by default), radar default (on/off).
-2. Main menu: "Loadout Presets" button opens a window: aircraft list, preset list, New/Rename/Delete, one dropdown per hardpoint set, cargo list editor, fuel slider, livery, radar override, star.
+2. Main menu: **Mods** button (shared with the other mods, `mod/ModsHub.cs`), row "Loadout presets", opens a window: aircraft list, preset list, New/Rename/Delete, one dropdown per hardpoint set, cargo list editor, fuel slider, livery, radar override, star.
 3. On spawn the radar is switched off when the preset or aircraft says so.
 
 ## Data
@@ -18,7 +18,8 @@ Written atomically (temp file + replace). A broken file is kept aside as `.broke
 | `mod/Store.cs` | model, load/save, names (non-empty, unique per aircraft, max length), radar resolution | none; tested by `test/` console project |
 | `mod/Game.cs` | preset <-> `Loadout`, vetting with `WeaponChecker`, cargo packing with `RectPacker`/`CargoManagerUI.AllowedAndFits` | yes |
 | `mod/Hangar.cs` | controls on the selection screen | yes |
-| `mod/Window.cs` | main menu button and window | yes |
+| `mod/Window.cs` | the preset window | yes |
+| `mod/ModsHub.cs` | the shared **Mods** button and window; the same file in Flight Plan Manager and AWACS | yes |
 | `mod/Ui.cs` | clones of the game's own widgets | yes |
 | `mod/Plugin.cs` | entry, Harmony patches, radar watcher | yes |
 
@@ -32,7 +33,7 @@ Written atomically (temp file + replace). A broken file is kept aside as `.broke
 - Main menu: aircraft from `Encyclopedia.i.aircraft` without the disabled ones, hardpoints from `definition.unitPrefab`'s `WeaponManager`, options from `WeaponChecker.GetAvailableWeaponsNonAlloc(null, set, null, null, ...)`.
 
 ## UI
-Clone widgets the game already has and keep them as inactive templates: main menu button and name `TMP_InputField`; dropdown, slider and toggle from the `GraphicsMenu` prefab behind `SettingsMenuButton.MenuPrefab` (never instantiate a whole menu); in the hangar the live widgets. On every clone replace the event objects (`onClick`, `onValueChanged`, `onEndEdit`), because wiring set in the editor survives `RemoveAllListeners`, and remove the game's logic scripts but keep the style ones. The window goes under `overlayMenuLayer`, the templates never (a child there hides the menu hints). The button goes into free space, so nothing of the game's layout moves.
+Clone widgets the game already has and keep them as inactive templates: main menu button and name `TMP_InputField`; dropdown, slider and toggle from the `GraphicsMenu` prefab behind `SettingsMenuButton.MenuPrefab` (never instantiate a whole menu); in the hangar the live widgets. On every clone replace the event objects (`onClick`, `onValueChanged`, `onEndEdit`), because wiring set in the editor survives `RemoveAllListeners`, and remove the game's logic scripts but keep the style ones. The window goes under `overlayMenuLayer`, the templates never (a child there hides the menu hints). The **Mods** button goes into free space, so nothing of the game's layout moves.
 
 ## Left out
 3D preview in the main menu window, import/export, mission editor integration, AI aircraft.

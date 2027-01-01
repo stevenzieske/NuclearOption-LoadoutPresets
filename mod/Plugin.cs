@@ -21,10 +21,20 @@ public class Plugin : BaseUnityPlugin
     private static float spawned;
     private float next;
     private string lastError;
+    private bool running;
+
+    private static bool OpenWindow(UnityEngine.Transform host)
+    {
+        Window.Open(host);
+        return Window.IsOpen;
+    }
 
     private void Awake()
     {
         log = Logger;
+        var on = Config.Bind("General", "Enabled", true, "Off: the mod does nothing but keep its row under MODS. Applies after a restart.");
+        running = on.Value;
+        ModsHub.Register("Loadout presets", () => "OPEN PRESETS", () => running && Ui.Ready, OpenWindow, on, running);
         path = Path.Combine(Paths.ConfigPath, "NuclearOptionLoadoutPresets.json");
         Store = Store.Load(path, out var warning);
         if (warning != null) Logger.LogWarning(warning);
@@ -35,6 +45,7 @@ public class Plugin : BaseUnityPlugin
             Store.Seeded = true;
             Save();
         }
+        if (!running) return;
         var harmony = new Harmony(Info.Metadata.GUID);
         harmony.PatchAll(typeof(Hangar));
         harmony.PatchAll(typeof(Plugin));
@@ -63,6 +74,8 @@ public class Plugin : BaseUnityPlugin
     {
         try
         {
+            ModsHub.Update();
+            if (!running) return;
             Menu();
             Hangar.Update();
             Window.Update();
@@ -83,7 +96,6 @@ public class Plugin : BaseUnityPlugin
         var menu = FindAnyObjectByType<MainMenu>();
         if (menu == null) return;
         if (!Ui.Ready) Ui.Capture(menu);
-        if (Ui.Ready) Window.Attach(menu);
     }
 
     /// <summary>A radar pod switches itself on when it attaches, also later than the spawn: check again.</summary>

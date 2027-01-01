@@ -10,12 +10,11 @@ using UnityEngine.UI;
 
 namespace LoadoutPresets;
 
-/// <summary>The main menu button and the window that edits presets without a mission.</summary>
+/// <summary>The window that edits presets without a mission, opened from the main menu's mods window.</summary>
 internal static class Window
 {
     private const float Width = 1600f, Height = 940f, Top = 236f, Row = 40f;
 
-    private static Button opener;
     private static GameObject root;
     private static Transform panel, rows;
     private static PresetBar bar;
@@ -27,25 +26,6 @@ internal static class Window
     // The picked preset as it was when picked: on leaving it, a change is offered to the other faction's copy.
     private static Preset watched, before;
     private static string watchedKey;
-
-    public static void Attach(MainMenu menu)
-    {
-        if (opener != null) return;
-        var workshop = menu.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == "WorkshopButton");
-        if (workshop == null) return;
-        // Beside the button column's layout, not inside it, so no button of the game moves.
-        opener = Ui.Button(workshop.transform.parent.parent, "LOADOUT PRESETS", () => Open((Transform)AccessTools.Field(typeof(MainMenu), "overlayMenuLayer").GetValue(menu)));
-        opener.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-        // Same letters as the buttons above it.
-        var text = opener.GetComponentInChildren<TMP_Text>(true);
-        text.fontSizeMax = workshop.GetComponentInChildren<TMP_Text>(true).fontSize;
-        var rect = (RectTransform)opener.transform;
-        var like = (RectTransform)workshop.transform;
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = like.rect.size;
-        var step = like.rect.height + 15f;
-        rect.position = like.TransformPoint(like.rect.center) - new Vector3(0f, step * like.lossyScale.y, 0f);
-    }
 
     private static Action closed;
 
