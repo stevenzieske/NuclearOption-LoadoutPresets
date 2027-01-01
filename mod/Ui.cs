@@ -218,6 +218,18 @@ internal static class Ui
         return row;
     }
 
+    private static bool typing;
+
+    /// <summary>As the game's chat does it: while a name is typed, no key flies the aircraft or opens the chat.</summary>
+    public static void Keyboard(bool on)
+    {
+        if (on != typing || GameManager.playerInput == null) return;
+        // Not while the key that ended the typing is still down, or the game takes it as its own.
+        if (on && (UnityEngine.Input.GetKey(KeyCode.Return) || UnityEngine.Input.GetKey(KeyCode.KeypadEnter) || UnityEngine.Input.GetKey(KeyCode.Escape))) return;
+        typing = !on;
+        foreach (var map in GameManager.playerInput.controllers.maps.GetAllMaps(Rewired.ControllerType.Keyboard)) map.enabled = on;
+    }
+
     public static TMP_InputField Input(Transform parent, string placeholder)
     {
         var copy = Clone(input, parent);

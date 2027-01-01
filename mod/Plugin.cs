@@ -78,6 +78,8 @@ public class Plugin : BaseUnityPlugin
             if (!running) return;
             Menu();
             Hangar.Update();
+            // Every frame, also after the screen is gone: a box that went away gives the keyboard back.
+            Ui.Keyboard(!Hangar.Typing);
             Window.Update();
             Radar();
         }

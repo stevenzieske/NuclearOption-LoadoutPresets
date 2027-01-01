@@ -32,7 +32,7 @@ internal class PresetBar
 
     /// <summary>Where questions open.</summary>
     public Transform Host;
-    public bool Typing => name.isFocused;
+    public bool Typing => name != null && name.isFocused;
 
     /// <summary>Keeps a picked preset picked under its new name.</summary>
     public static void Renamed(string key, string from, string to)

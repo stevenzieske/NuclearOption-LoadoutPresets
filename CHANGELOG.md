@@ -20,3 +20,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 ### Changed
 
 - README: a disclaimer says that this project has been developed using AI.
+
+### Fixed
+
+- Typing a preset name on the spawn screen no longer opens the chat or triggers other keys.
+

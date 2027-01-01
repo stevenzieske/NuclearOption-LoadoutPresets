@@ -24,6 +24,9 @@ internal static class Hangar
     private static string pending;
     private static float nextCheck;
 
+    /// <summary>A preset name is being typed on the spawn screen.</summary>
+    public static bool Typing => group != null && bar.Typing;
+
     public static void Update()
     {
         if (group == null) return;
