@@ -5,7 +5,7 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 ## [Unreleased]
 ### Changed
 
-- The **Loadout Presets** main menu button is now a row in a **Mods** window, shared with my other Nuclear Option mods, with an on/off switch for the mod.
+- The **Loadout Presets** main menu button is now a row in a **Mods** window, shared with my other Nuclear Option mods, with an on/off switch for the mod. **Mods** is also on the settings screen, including from the pause menu of a mission, where the presets themselves stay greyed out.
 
 ### Added
 

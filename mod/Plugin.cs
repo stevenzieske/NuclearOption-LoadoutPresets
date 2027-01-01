@@ -34,7 +34,9 @@ public class Plugin : BaseUnityPlugin
         log = Logger;
         var on = Config.Bind("General", "Enabled", true, "Off: the mod does nothing but keep its row under MODS. Applies after a restart.");
         running = on.Value;
-        ModsHub.Register("Loadout presets", () => "OPEN PRESETS", () => running && Ui.Ready, OpenWindow, on, running);
+        // The window belongs to the main menu; the mods window also opens over a mission's settings.
+        ModsHub.Register("Loadout presets", () => GameManager.gameState == GameState.Menu ? "OPEN PRESETS" : "MAIN MENU ONLY",
+            () => running && Ui.Ready && GameManager.gameState == GameState.Menu, OpenWindow, on, running);
         path = Path.Combine(Paths.ConfigPath, "NuclearOptionLoadoutPresets.json");
         Store = Store.Load(path, out var warning);
         if (warning != null) Logger.LogWarning(warning);

@@ -66,7 +66,7 @@ To uninstall, delete that file.
 
 ## Usage
 
-Start the game and press **Loadout Presets** in the main menu. Pick an aircraft, set up the loadout, type a name and press **Save new**. In a mission, pick the preset in the bar above the weapons.
+Start the game, press **Mods** in the main menu (below **Workshop**), then **Open presets**. Pick an aircraft, set up the loadout, type a name and press **Save new**. In a mission, pick the preset in the bar above the weapons.
 
 - A `*` behind a preset's name means the loadout differs from what is saved.
 - **Load by default** loads the preset the first time you pick the aircraft in a mission.

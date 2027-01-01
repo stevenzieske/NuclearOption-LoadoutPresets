@@ -4,7 +4,7 @@ A BepInEx 5 mod (C#, netstandard2.1) for Nuclear Option: named loadout presets p
 
 ## What the player gets
 1. Aircraft selection screen: preset dropdown, Apply on select, Save as preset, Rename, Delete, star (load by default), radar default (on/off).
-2. Main menu: **Mods** button (shared with the other mods, `mod/ModsHub.cs`), row "Loadout presets", opens a window: aircraft list, preset list, New/Rename/Delete, one dropdown per hardpoint set, cargo list editor, fuel slider, livery, radar override, star.
+2. Main menu: **Mods** button (shared with the other mods, `mod/ModsHub.cs`; also below **Tacview** in the settings, where in a mission this row is greyed out), row "Loadout presets", opens a window: aircraft list, preset list, New/Rename/Delete, one dropdown per hardpoint set, cargo list editor, fuel slider, livery, radar override, star.
 3. On spawn the radar is switched off when the preset or aircraft says so.
 
 ## Data
