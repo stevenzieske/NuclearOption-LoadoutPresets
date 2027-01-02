@@ -25,7 +25,7 @@ public class Plugin : BaseUnityPlugin
 
     private static bool OpenWindow(UnityEngine.Transform host)
     {
-        Window.Open(host);
+        Window.Open(host, null, Hangar.Reload);
         return Window.IsOpen;
     }
 
@@ -38,12 +38,10 @@ public class Plugin : BaseUnityPlugin
         Store = Store.Load(path, out var warning);
         if (warning != null) Logger.LogWarning(warning);
         Folder = Config.Bind("Files", "Folder", "", "Where presets are exported to and imported from. Empty: beside this file.");
-        // The window belongs to the main menu, as does the folder chooser; the mods window also opens over a mission's settings.
-        bool InMenu() => Ui.Ready && GameManager.gameState == GameState.Menu;
-        ModsHub.Register("Loadout presets", () => GameManager.gameState == GameState.Menu ? "OPEN PRESETS" : "MAIN MENU ONLY",
-            () => running && InMenu(), OpenWindow, on, running,
-            ModsHub.Press("", "EXPORT FOLDER", () => "Where presets are exported to and imported from: " + Files.Folder + (InMenu() ? "" : "\nCan be changed in the main menu only."),
-                () => InMenu() ? Files.Folder : "MAIN MENU ONLY", Files.Choose, InMenu));
+        // The widgets are copied from the main menu, which the game starts in; both work in a mission too.
+        ModsHub.Register("Loadout presets", () => "OPEN PRESETS", () => running && Ui.Ready, OpenWindow, on, running,
+            ModsHub.Press("", "EXPORT FOLDER", () => "Where presets are exported to and imported from: " + Files.Folder,
+                () => Files.Folder, Files.Choose, () => Ui.Ready));
         if (!Store.Seeded)
         {
             Exchange.Restore(Store, Defaults(), overwrite: false);
@@ -79,7 +77,8 @@ public class Plugin : BaseUnityPlugin
     {
         try
         {
-            ModsHub.Update(Hangar.Typing);
+            // The window keeps the keyboard from the aircraft all the while it is open.
+            ModsHub.Update(Hangar.Typing || Window.IsOpen);
             // Also when switched off: the folder chooser behind the gear is made of these widgets.
             Menu();
             if (!running) return;

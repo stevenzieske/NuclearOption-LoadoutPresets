@@ -27,6 +27,15 @@ internal static class Hangar
     /// <summary>A preset name is being typed on the spawn screen.</summary>
     public static bool Typing => group != null && bar.Typing;
 
+    /// <summary>The Escape that has just closed the preset window must not also leave the screen.</summary>
+    public static void Escaped() => typedAt = Time.unscaledTime;
+
+    /// <summary>After the preset window: the bar shows what is there now.</summary>
+    public static void Reload()
+    {
+        if (group != null && AircraftOf(selector) != null) bar.Show(AircraftOf(selector).definition.jsonKey);
+    }
+
     public static void Update()
     {
         if (group == null) return;
@@ -111,8 +120,7 @@ internal static class Hangar
         bar.Picked = Apply;
         bar.Host = menu.transform;
         // Its own line above the bar, so nothing of the game or the bar moves.
-        Ui.Place(Ui.Button(root.transform, "LOADOUT PRESETS", () => Window.Open(menu.transform, AircraftOf(selector)?.definition,
-            () => { if (group != null && AircraftOf(selector) != null) bar.Show(AircraftOf(selector).definition.jsonKey); })),
+        Ui.Place(Ui.Button(root.transform, "LOADOUT PRESETS", () => Window.Open(menu.transform, AircraftOf(selector)?.definition, Reload)),
             0f, -46f, 240f, 40f);
     }
 

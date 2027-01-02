@@ -68,6 +68,8 @@ To uninstall, delete that file.
 
 Start the game, press **Mods** in the main menu (below **Workshop**), then **Open presets**. Pick an aircraft, set up the loadout, type a name and press **Save new**. In a mission, pick the preset in the bar above the weapons.
 
+**Open presets** also works in a mission (pause menu, **Settings**, **Mods**). Changes apply from your next loadout choice; the aircraft you are flying stays as it is. **Escape** or **Close** leaves the window.
+
 - A `*` behind a preset's name means the loadout differs from what is saved.
 - **Load by default** loads the preset the first time you pick the aircraft in a mission.
 - **Aircraft radar** is the default for that aircraft; **Preset radar** overrides it.
@@ -84,7 +86,7 @@ They are added on the first start. **Restore defaults** brings them back as they
 
 **Export** writes the picked preset (with its other-faction copy) and **Export all** every preset, to a file you can name. **Import** asks before it adds anything and never overwrites: a different preset of the same name gets a number.
 
-Files go to `BepInEx/config/NuclearOptionLoadoutPresets/`. **Change folder** picks another one, as does the gear in the **Mods** window (main menu only); under Proton your Linux folders are on drive `Z:`.
+Files go to `BepInEx/config/NuclearOptionLoadoutPresets/`. **Change folder** picks another one, as does the gear in the **Mods** window; under Proton your Linux folders are on drive `Z:`.
 
 Your presets themselves are kept in `BepInEx/config/NuclearOptionLoadoutPresets.json`.
 

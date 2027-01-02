@@ -5,11 +5,11 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 ## [Unreleased]
 ### Changed
 
-- The **Loadout Presets** main menu button is now a row in a **Mods** window, shared with my other Nuclear Option mods, with an on/off switch for the mod. **Mods** is also on the settings screen, including from the pause menu of a mission, where the presets themselves stay greyed out.
+- The **Loadout Presets** main menu button is now a row in a **Mods** window, shared with my other Nuclear Option mods, with an on/off switch for the mod. **Mods** is also on the settings screen, including from the pause menu of a mission. The presets open and can be edited there too; the aircraft you are flying keeps its loadout.
 
 ### Added
 
-- A gear in the **Mods** window opens the mod's settings: the folder for exports and imports. It can be changed in the main menu only.
+- A gear in the **Mods** window opens the mod's settings: the folder for exports and imports.
 - Faction marks on cargo vehicles; presets get a [BDF] or [PALA] prefix and follow the faction, with copies for the other one on request.
 - Default presets for every aircraft, with a button that goes back to just them.
 - Export of one preset or all of them to named files in a folder of your choice, and import from them.

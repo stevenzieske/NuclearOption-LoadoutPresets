@@ -6,11 +6,12 @@ using NuclearOption.AddressableScripts;
 using NuclearOption.SavedMission;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace LoadoutPresets;
 
-/// <summary>The window that edits presets without a mission, opened from the main menu's mods window.</summary>
+/// <summary>The window that edits presets, opened from the mods window or the aircraft selection. It changes no aircraft.</summary>
 internal static class Window
 {
     private const float Width = 1600f, Height = 940f, Top = 236f, Row = 40f;
@@ -178,6 +179,23 @@ internal static class Window
 
     private static bool redraw;
 
+    private static bool typing;
+
+    /// <summary>One step out: a box over the window, then the window.</summary>
+    private static void Back()
+    {
+        var above = root.transform.Cast<Transform>().LastOrDefault(t => t != panel);
+        Hangar.Escaped();
+        if (above != null) Object.Destroy(above.gameObject);
+        else Close();
+    }
+
+    private static bool Typing()
+    {
+        var selected = EventSystem.current == null ? null : EventSystem.current.currentSelectedGameObject;
+        return selected != null && selected.transform.IsChildOf(root.transform) && selected.TryGetComponent<TMP_InputField>(out var field) && field.isFocused;
+    }
+
     public static void Update()
     {
         // The slider reports every step of a drag, so it is written once the button is up, window open or not.
@@ -186,6 +204,13 @@ internal static class Window
             saveSoon = false;
             Plugin.Save();
         }
+        if (root == null) return;
+        // Hidden with the game's menus.
+        if (root.GetComponentsInParent<Canvas>().Any(c => !c.enabled)) { Close(); return; }
+        // The field takes the first Escape itself, before or after this.
+        var was = typing;
+        typing = Typing();
+        if (!was && !typing && Input.GetKeyDown(KeyCode.Escape)) Back();
         if (root != null && redraw) Draw();
     }
 
