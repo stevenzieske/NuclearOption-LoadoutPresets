@@ -329,22 +329,25 @@ internal static class ModsHub
     }
 
     /// <summary>An empty box in the middle of the screen in place of the last one, smaller where the screen has no room for it.</summary>
-    private static void Box(float width, float height)
+    /// <param name="full">The height the box is placed and scaled for: its top edge stays where that of a box this high would be.</param>
+    private static void Box(float width, float height, float full)
     {
         Clear();
         if (box != null) Object.Destroy(box.gameObject);
         box = Panel(window.transform, new Color(0.09f, 0.11f, 0.12f)).rectTransform;
         box.sizeDelta = new Vector2(width, height);
+        box.pivot = new Vector2(0.5f, 1f);
         var screen = (RectTransform)box.GetComponentInParent<Canvas>().rootCanvas.transform;
         var room = screen.rect.size * (0.96f * screen.lossyScale.x / window.transform.lossyScale.x);
-        box.localScale = Vector3.one * Mathf.Min(1f, room.x / width, room.y / height);
-        box.position = screen.TransformPoint(screen.rect.center);
+        box.localScale = Vector3.one * Mathf.Min(1f, room.x / width, room.y / full);
+        box.position = screen.TransformPoint(screen.rect.center) + box.TransformVector(0f, full / 2f, 0f);
         Place(Button(box, "CLOSE", size, Close), width - 164, 16, 140, Row);
     }
 
     private static void List()
     {
-        Box(Width, 150 + Rows.Count * (Row + 8));
+        var height = 150 + Rows.Count * (Row + 8);
+        Box(Width, height, height);
         Words(box, "MODS", size, 24, 16, 300, Row);
         var at = 76f;
         var pending = new List<Func<bool>>();
@@ -379,15 +382,24 @@ internal static class ModsHub
         Refresh();
     }
 
-    /// <summary>One tab of a mod's settings. The box is as high as the longest tab needs, so nothing moves between them.</summary>
+    /// <summary>
+    /// One tab of a mod's settings. The box is as high as this tab needs, and its top is where the highest tab's is, so only
+    /// its bottom edge moves between them.
+    /// </summary>
     private static void Show(string title, object[][] settings, string tab)
     {
         var tabs = settings.GroupBy(s => (string)s[0]).ToArray();
         var top = tabs.Length > 1 ? 132f : 76f;
-        var lines = tabs.Max(t => (t.Count(s => !Drawing(s)) + 1) / 2);
-        var below = top + lines * Line + 8;
-        var foot = settings.Any(Drawing) ? below + Drawn + 8 : below;
-        Box(Wide, foot + 68);
+        // Where a tab's picture and help line start, and where it ends. Every setting in a row has a help text.
+        (float below, float foot, float height) Lay(IEnumerable<object[]> of)
+        {
+            var rows = of.Count(s => !Drawing(s));
+            var below = top + (rows + 1) / 2 * Line + 8;
+            var foot = of.Any(Drawing) ? below + Drawn + 8 : below;
+            return (below, foot, foot + (rows > 0 ? 68 : 8));
+        }
+        var (below, foot, height) = Lay(tabs.First(t => t.Key == tab));
+        Box(Wide, height, tabs.Max(t => Lay(t).height));
         back = List;
         Words(box, title, size, 24, 16, 600, Row);
         Place(Button(box, "BACK", size, List), Wide - 314, 16, 140, Row);
