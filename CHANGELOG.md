@@ -9,6 +9,7 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 
 ### Added
 
+- A gear in the **Mods** window opens the mod's settings: the folder for exports and imports. It can be changed in the main menu only.
 - Faction marks on cargo vehicles; presets get a [BDF] or [PALA] prefix and follow the faction, with copies for the other one on request.
 - Default presets for every aircraft, with a button that goes back to just them.
 - Export of one preset or all of them to named files in a folder of your choice, and import from them.

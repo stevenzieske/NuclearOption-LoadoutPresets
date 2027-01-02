@@ -34,13 +34,16 @@ public class Plugin : BaseUnityPlugin
         log = Logger;
         var on = Config.Bind("General", "Enabled", true, "Off: the mod does nothing but keep its row under MODS. Applies after a restart.");
         running = on.Value;
-        // The window belongs to the main menu; the mods window also opens over a mission's settings.
-        ModsHub.Register("Loadout presets", () => GameManager.gameState == GameState.Menu ? "OPEN PRESETS" : "MAIN MENU ONLY",
-            () => running && Ui.Ready && GameManager.gameState == GameState.Menu, OpenWindow, on, running);
         path = Path.Combine(Paths.ConfigPath, "NuclearOptionLoadoutPresets.json");
         Store = Store.Load(path, out var warning);
         if (warning != null) Logger.LogWarning(warning);
         Folder = Config.Bind("Files", "Folder", "", "Where presets are exported to and imported from. Empty: beside this file.");
+        // The window belongs to the main menu, as does the folder chooser; the mods window also opens over a mission's settings.
+        bool InMenu() => Ui.Ready && GameManager.gameState == GameState.Menu;
+        ModsHub.Register("Loadout presets", () => GameManager.gameState == GameState.Menu ? "OPEN PRESETS" : "MAIN MENU ONLY",
+            () => running && InMenu(), OpenWindow, on, running,
+            ModsHub.Press("", "EXPORT FOLDER", () => "Where presets are exported to and imported from: " + Files.Folder + (InMenu() ? "" : "\nCan be changed in the main menu only."),
+                () => InMenu() ? Files.Folder : "MAIN MENU ONLY", Files.Choose, InMenu));
         if (!Store.Seeded)
         {
             Exchange.Restore(Store, Defaults(), overwrite: false);
@@ -76,12 +79,11 @@ public class Plugin : BaseUnityPlugin
     {
         try
         {
-            ModsHub.Update();
-            if (!running) return;
+            ModsHub.Update(Hangar.Typing);
+            // Also when switched off: the folder chooser behind the gear is made of these widgets.
             Menu();
+            if (!running) return;
             Hangar.Update();
-            // Every frame, also after the screen is gone: a box that went away gives the keyboard back.
-            Ui.Keyboard(!Hangar.Typing);
             Window.Update();
             Radar();
         }

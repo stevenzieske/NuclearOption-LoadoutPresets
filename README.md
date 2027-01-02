@@ -84,7 +84,7 @@ They are added on the first start. **Restore defaults** brings them back as they
 
 **Export** writes the picked preset (with its other-faction copy) and **Export all** every preset, to a file you can name. **Import** asks before it adds anything and never overwrites: a different preset of the same name gets a number.
 
-Files go to `BepInEx/config/NuclearOptionLoadoutPresets/`. **Change folder** picks another one; under Proton your Linux folders are on drive `Z:`.
+Files go to `BepInEx/config/NuclearOptionLoadoutPresets/`. **Change folder** picks another one, as does the gear in the **Mods** window (main menu only); under Proton your Linux folders are on drive `Z:`.
 
 Your presets themselves are kept in `BepInEx/config/NuclearOptionLoadoutPresets.json`.
 

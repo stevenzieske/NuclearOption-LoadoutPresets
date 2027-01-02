@@ -15,7 +15,7 @@ internal static class Files
     private const long Largest = 1024 * 1024;
 
     private static string Default => Path.Combine(Paths.ConfigPath, "NuclearOptionLoadoutPresets");
-    private static string Folder => string.IsNullOrEmpty(Plugin.Folder.Value) ? Default : Plugin.Folder.Value;
+    public static string Folder => string.IsNullOrEmpty(Plugin.Folder.Value) ? Default : Plugin.Folder.Value;
 
     /// <param name="suggested">The file name offered, which can be changed.</param>
     /// <param name="done">Gets what to tell the user.</param>
@@ -87,6 +87,9 @@ internal static class Files
         pick.interactable = import.interactable = files.Count > 0;
         Cancel(box, shade, Height);
     }
+
+    /// <summary>Picks the folder for exports and imports, without doing either.</summary>
+    public static void Choose(Transform host) => PickFolder(host, Folder, () => { });
 
     /// <summary>A folder browser: shortcuts on the left, the folder's content to click through on the right.</summary>
     private static void PickFolder(Transform host, string at, Action then)

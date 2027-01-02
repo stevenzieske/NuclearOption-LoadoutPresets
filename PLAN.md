@@ -7,6 +7,11 @@ A BepInEx 5 mod (C#, netstandard2.1) for Nuclear Option: named loadout presets p
 2. Main menu: **Mods** button (shared with the other mods, `mod/ModsHub.cs`; also below **Tacview** in the settings, where in a mission this row is greyed out), row "Loadout presets", opens a window: aircraft list, preset list, New/Rename/Delete, one dropdown per hardpoint set, cargo list editor, fuel slider, livery, radar override, star.
 3. On spawn the radar is switched off when the preset or aircraft says so.
 
+4. The gear in that row opens the mod's settings, also with the mod switched off: the export folder, changed in the main menu only (the folder chooser is made of its widgets).
+
+## The shared Mods window
+Rows are in `AppDomain` data under `stevenzieske.nuclearoption.mods.v1`, as arrays of framework types, since the mods cannot see each other's types. Element 6, which an older copy of `ModsHub.cs` ignores and a newer one checks the length for, holds the settings behind the gear: an array each of tab, kind (`choice`, `step`, `text`, `button`), name, help, value, action and usable, as strings and delegates. A kind a copy does not know shows its name only. While a text field has the cursor the hub switches the game's keyboard maps off, for the mod's own fields too.
+
 ## Data
 `BepInEx/config/NuclearOptionLoadoutPresets.json`, per aircraft `jsonKey`:
 `{ radarOn: bool, default: name|null, presets: [ { name, radarOn: bool|null, fuel: 0..1, livery: label|null, mounts: [ { mount: jsonKey|null, cargo: [unit jsonKey] } ] } ] }`
