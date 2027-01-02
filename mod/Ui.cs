@@ -236,9 +236,10 @@ internal static class Ui
         if (copy.placeholder is TMP_Text hint)
         {
             hint.text = placeholder;
-            Fit(hint, TextAlignmentOptions.MidlineLeft);
+            Fit(hint, TextAlignmentOptions.Left);
         }
-        if (copy.textComponent != null) Fit(copy.textComponent, TextAlignmentOptions.MidlineLeft);
+        // Not Midline: TMP then centres the caret on the text's pivot instead of standing it on the line.
+        if (copy.textComponent != null) Fit(copy.textComponent, TextAlignmentOptions.Left);
         // The menu's name field is tall; its text area has to follow the smaller box.
         if (copy.textViewport != null)
         {

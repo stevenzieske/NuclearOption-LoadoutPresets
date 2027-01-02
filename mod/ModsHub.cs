@@ -467,6 +467,8 @@ internal static class ModsHub
         Fill(area, 8f);
         var text = Words(area, "", Small, 0, 0, 0, 0);
         text.textWrappingMode = TextWrappingModes.NoWrap;
+        // Not Midline: TMP then centres the caret on the text's pivot instead of standing it on the line.
+        text.alignment = TextAlignmentOptions.Left;
         Fill(text.rectTransform, 0f);
         var input = back.gameObject.AddComponent<TMP_InputField>();
         input.textViewport = area;
