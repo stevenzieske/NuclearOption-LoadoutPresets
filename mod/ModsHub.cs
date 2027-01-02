@@ -24,7 +24,7 @@ internal static class ModsHub
     private const string Name = "SharedModsButton";
     private const float Width = 812, Row = 44;
     // The settings view: two columns, the name on the left of each and its control on the right.
-    private const float Wide = 1100, Column = 514, Named = 250, Line = 42, Small = 18;
+    private const float Wide = 1100, Column = 514, Named = 250, Line = 42, Small = 18, Drawn = 380;
 
     private static Button opener, tab;
     private static SettingsMenu settings;
@@ -36,8 +36,10 @@ internal static class ModsHub
     // Leaves the settings view for the list; null in the list.
     private static Action back;
     private static readonly List<Action> refresh = new List<Action>();
-    private static readonly List<(RectTransform row, Func<string> help)> helps = new List<(RectTransform, Func<string>)>();
+    private static readonly List<(RectTransform row, string name, Func<string> help)> helps = new List<(RectTransform, string, Func<string>)>();
     private static TMP_Text help;
+    // The picture of a tab, which gets the name of the setting under the mouse.
+    private static Action<string> picture;
     private static float next;
     private static bool focused, typing;
     private static Sprite gear;
@@ -56,7 +58,7 @@ internal static class ModsHub
     /// <param name="label">What the row's button says.</param>
     /// <param name="open">Does it, given the layer for menu windows. True closes the mods window.</param>
     /// <param name="running">Whether the mod was on when the game started.</param>
-    /// <param name="settings">What its gear shows, made by Toggle, Choice, Step, Text and Press. An older copy of this file ignores it.</param>
+    /// <param name="settings">What its gear shows, made by Toggle, Choice, Step, Text, Press and Picture. An older copy of this file ignores it.</param>
     public static void Register(string name, Func<string> label, Func<bool> usable, Func<Transform, bool> open, ConfigEntry<bool> on, bool running, params object[][] settings) =>
         Rows[name] = new object[] { label, usable, open, (Func<bool>)(() => on.Value), (Action<bool>)(value => on.Value = value), running, settings };
 
@@ -83,6 +85,14 @@ internal static class ModsHub
     public static object[] Press(string tab, string name, Func<string> help, Func<string> label, Action<Transform> press, Func<bool> usable = null) =>
         Setting(tab, "button", name, help, label, press, usable);
 
+    /// <summary>A picture below all rows of its tab, which an older copy of this file leaves empty. One per tab.</summary>
+    /// <param name="draw">
+    /// Draws into the area it gets, 1052 by 380. What it returns is called every frame, with the name of the setting under
+    /// the mouse or null.
+    /// </param>
+    public static object[] Picture(string tab, Func<RectTransform, Action<string>> draw) =>
+        Setting(tab, "picture", "", () => "", () => "", draw, null);
+
     /// <summary>Call every frame.</summary>
     /// <param name="elsewhere">A text field of the mod's own has the cursor.</param>
     public static void Update(bool elsewhere = false)
@@ -94,7 +104,12 @@ internal static class ModsHub
         // Every frame, or the press is missed. No menu of the game acts on Escape where this window can be.
         // The field takes the first one itself, before or after this.
         if (window != null && !before && !focused && Input.GetKeyDown(KeyCode.Escape)) Back();
-        if (help != null) help.text = Help();
+        if (help != null)
+        {
+            var (_, name, says) = Pointed();
+            help.text = says == null ? "" : says();
+            Draw(() => picture?.Invoke(name));
+        }
         if (Time.unscaledTime < next) return;
         next = Time.unscaledTime + 0.25f;
         if (window != null) Refresh();
@@ -124,14 +139,12 @@ internal static class ModsHub
         foreach (var update in refresh) update();
     }
 
-    /// <summary>What the setting under the mouse does.</summary>
-    private static string Help()
+    /// <summary>The setting under the mouse, empty for none.</summary>
+    private static (RectTransform row, string name, Func<string> help) Pointed()
     {
         var canvas = box.GetComponentInParent<Canvas>().rootCanvas;
         var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-        foreach (var (row, says) in helps)
-            if (RectTransformUtility.RectangleContainsScreenPoint(row, Input.mousePosition, camera)) return says();
-        return "";
+        return helps.FirstOrDefault(h => RectTransformUtility.RectangleContainsScreenPoint(h.row, Input.mousePosition, camera));
     }
 
     private static void MainButton()
@@ -371,8 +384,10 @@ internal static class ModsHub
     {
         var tabs = settings.GroupBy(s => (string)s[0]).ToArray();
         var top = tabs.Length > 1 ? 132f : 76f;
-        var lines = tabs.Max(t => (t.Count() + 1) / 2);
-        Box(Wide, top + lines * Line + 76);
+        var lines = tabs.Max(t => (t.Count(s => !Drawing(s)) + 1) / 2);
+        var below = top + lines * Line + 8;
+        var foot = settings.Any(Drawing) ? below + Drawn + 8 : below;
+        Box(Wide, foot + 68);
         back = List;
         Words(box, title, size, 24, 16, 600, Row);
         Place(Button(box, "BACK", size, List), Wide - 314, 16, 140, Row);
@@ -382,7 +397,7 @@ internal static class ModsHub
             var button = Place(Button(box, name, Small, () => Show(title, settings, name)), 24 + i * 208, 72, 200, 40);
             if (name == tab) button.GetComponentInChildren<TMP_Text>(true).fontStyle |= FontStyles.Underline;
         }
-        var shown = tabs.First(t => t.Key == tab).ToArray();
+        var shown = tabs.First(t => t.Key == tab).Where(s => !Drawing(s)).ToArray();
         var left = (shown.Length + 1) / 2;
         for (var i = 0; i < shown.Length; i++)
         {
@@ -391,11 +406,31 @@ internal static class ModsHub
             Place(row, i < left ? 24 : Wide - 24 - Column, top + (i < left ? i : i - left) * Line, Column, Line);
             Control(row.rectTransform, shown[i]);
         }
-        help = Words(box, "", Small, 24, top + lines * Line + 8, Wide - 48, 60);
+        if (tabs.First(t => t.Key == tab).FirstOrDefault(Drawing) is object[] drawing)
+        {
+            var area = Panel(box, Color.clear);
+            area.raycastTarget = false;
+            Place(area, 24, below, Wide - 48, Drawn);
+            Draw(() => picture = ((Func<RectTransform, Action<string>>)drawing[5])(area.rectTransform));
+        }
+        help = Words(box, "", Small, 24, foot, Wide - 48, 60);
         help.richText = false;
         help.textWrappingMode = TextWrappingModes.Normal;
         Refresh();
     }
+
+    /// <summary>A picture that fails, perhaps another mod's, must not take the settings with it.</summary>
+    private static void Draw(Action step)
+    {
+        try { step(); }
+        catch (Exception e)
+        {
+            picture = null;
+            Debug.LogException(e);
+        }
+    }
+
+    private static bool Drawing(object[] setting) => (string)setting[1] == "picture";
 
     private static void Control(RectTransform row, object[] setting)
     {
@@ -404,7 +439,7 @@ internal static class ModsHub
         var act = setting[5];
         var usable = (Func<bool>)setting[6];
         Words(row, (string)setting[2], Small, 0, 0, Named - 10, High).textWrappingMode = TextWrappingModes.NoWrap;
-        helps.Add((row, (Func<string>)setting[3]));
+        helps.Add((row, (string)setting[2], (Func<string>)setting[3]));
         switch ((string)setting[1])
         {
             case "choice":
@@ -528,6 +563,7 @@ internal static class ModsHub
     {
         back = null;
         help = null;
+        picture = null;
         refresh.Clear();
         helps.Clear();
     }
